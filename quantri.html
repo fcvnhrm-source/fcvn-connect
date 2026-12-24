@@ -141,7 +141,7 @@ function gioO(id, v, nhan, doi) {
   return e;
 }
 function gioOk(v) { return /^\d\d:\d\d$/.test(v); }
-function taiFile(ten, nd) { var a = h('a', { href: URL.createObjectURL(new Blob([nd], { type: 'text/plain;charset=utf-8' })), download: ten }); document.body.append(a); a.click(); a.remove(); }
+function taiFile(ten, nd, loai) { var a = h('a', { href: URL.createObjectURL(new Blob([nd], { type: loai || 'text/plain;charset=utf-8' })), download: ten }); document.body.append(a); a.click(); a.remove(); }
 
 var laAdmin = false; // vừa đăng nhập bằng tên admin: trang nhân viên sẽ chuyển sang trang quản trị
 // Đăng nhập, quên mật khẩu, đổi mật khẩu tạm: dùng chung cho hai trang
@@ -176,6 +176,9 @@ function ra() { token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao();
   .hai { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; } .o3 { display:grid; grid-template-columns:repeat(3,1fr); gap:0 12px; } .o3 > div { min-width:0; }
   #vaoKhung { max-width:440px; margin:10vh auto; padding:0 16px; } #vaoKhung .logo { display:inline-flex; margin-bottom:12px; } #vaoKhung h1 { margin-bottom:14px; }
   .cam { color:var(--do); } td .lien { padding:0; white-space:nowrap; } h3 { margin:16px 0 0; }
+  .nhom td { background:#e8f4ec; } .nhom:hover { background:none; } td.nutHang { white-space:nowrap; text-align:right; } .capD { display:flex; gap:8px; margin-bottom:4px; } .capD .nh { align-self:flex-start; border-radius:6px; }
+  .capO { border:1px solid var(--vien); border-radius:12px; padding:12px 14px; margin-top:10px; position:relative; } .capO input { margin-top:8px; } .capO .ng { display:flex; align-items:center; justify-content:space-between; border:1px solid var(--vien); border-radius:10px; padding:4px 6px 4px 12px; margin-top:8px; }
+  .goiY { border:1px solid var(--vien); border-radius:10px; margin-top:4px; overflow:hidden; } .goiY button { display:block; width:100%; text-align:left; background:#fff; border:0; border-bottom:1px solid #eef0f2; font:inherit; font-size:14.5px; padding:9px 12px; cursor:pointer; } .goiY button:hover, .goiY button:focus { background:var(--nhat); }
   @media (max-width:860px) { #ung { display:block; } aside { position:static; height:auto; flex-direction:row; flex-wrap:wrap; } aside .day { margin:0; } main { padding:18px 14px; } .hai, .o3 { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -208,7 +211,7 @@ function ve(d) {
   $('vaoKhung').hidden = true; $('ung').hidden = false; $('noiBaoQt').append($('noiBao'));
   var cho = function (nghi) { return D.don.filter(function (x) { return x.trangThai === 'Chờ duyệt' && (x.nhom === 'Nghỉ') === nghi; }).length; };
   var m = $('menu'); m.textContent = ''; m.append(h('div', { class: 'logo' }, h('img', { src: LOGO, alt: 'Fair Consulting Group' })), h('b', {}, TEN));
-  [['tq', 'bieu', 'Tổng quan'], ['nv', 'nv', 'Nhân viên'], ['nghi', 'lich', 'Đơn nghỉ phép', cho(true)], ['wfh', 'nha', 'Đơn WFH / công tác', cho(false)], ['phep', 'don', 'Phép năm'], ['team', 'quanTri', 'Team & người duyệt', 0, 2], ['tk', 'khoa', 'Tài khoản', 0, 2], ['xuat', 'tep', 'Xuất dữ liệu']].forEach(function (x) {
+  [['tq', 'bieu', 'Tổng quan'], ['nv', 'nv', 'Nhân viên'], ['nghi', 'lich', 'Đơn nghỉ phép', cho(true)], ['wfh', 'nha', 'Đơn WFH / công tác', cho(false)], ['phep', 'don', 'Phép năm'], ['team', 'quanTri', 'Phòng ban', 0, 2], ['tk', 'khoa', 'Tài khoản', 0, 2], ['xuat', 'tep', 'Xuất dữ liệu']].forEach(function (x) {
     if (x[4] && D.quyen < x[4]) return;
     var b = h('button', { onclick: function () { bao(''); MUC = x[0]; ve(); window.scrollTo(0, 0); } }, hinh(x[1]), x[2], x[3] ? h('span', { class: 'so' }, x[3]) : null); if (MUC === x[0]) b.setAttribute('aria-current', 'page'); m.append(b);
   });
@@ -243,10 +246,10 @@ var TRANG = {
     tren(o_, 'Tổng quan'); var lam = D.nv.filter(function (n) { return !n.daNghi; }), cho = D.don.filter(function (x) { return x.trangThai === 'Chờ duyệt'; }), b = h('div', { class: 'bon' });
     [[lam.length, 'nhân viên đang làm'], [cho.length, 'đơn chờ duyệt'], [D.lich.filter(function (x) { return x.nhom === 'Nghỉ'; }).length, 'người nghỉ hôm nay'], [D.lich.filter(function (x) { return x.nhom === 'WFH'; }).length, 'người WFH hôm nay']].forEach(function (x) { b.append(h('div', {}, h('b', {}, x[0]), x[1])); });
     o_.append(h('section', { class: 'the' }, b));
-    var viec = [], thieu = lam.filter(function (n) { return !n.nhanViec; }), chua = lam.filter(function (n) { return n.tk === 'Chưa gửi'; }), khongDuyet = D.team.filter(function (t) { return !t.duyet.length; }), am = D.nv.filter(function (n) { return n.phep.con < 0; });
+    var viec = [], thieu = lam.filter(function (n) { return !n.nhanViec; }), chua = lam.filter(function (n) { return n.tk === 'Chưa gửi'; }), khongDuyet = D.team.filter(function (t) { return !t.duyet.length && !t.ngung; }), am = D.nv.filter(function (n) { return n.phep.con < 0; });
     if (thieu.length) viec.push(thieu.length + ' người thiếu ngày nhận việc nên chưa tính được thâm niên: ' + thieu.slice(0, 5).map(function (n) { return n.hoTen; }).join(', ') + (thieu.length > 5 ? '…' : ''));
     if (chua.length) viec.push(chua.length + ' người chưa được gửi tài khoản');
-    if (khongDuyet.length) viec.push('Team chưa có người duyệt: ' + khongDuyet.map(function (t) { return t.ten; }).join(', '));
+    if (khongDuyet.length) viec.push('Phòng ban chưa có người duyệt: ' + khongDuyet.map(function (t) { return t.ten; }).join(', '));
     if (am.length) viec.push('Đã dùng quá số phép được hưởng: ' + am.map(function (n) { return n.hoTen + ' (' + so(-n.phep.con) + ' ngày)'; }).join(', '));
     if (viec.length) { var u = h('ul', { style: 'margin:8px 0 0;padding-left:20px' }); viec.forEach(function (v) { u.append(h('li', {}, v)); }); o_.append(h('section', { class: 'the' }, h('h2', {}, 'Cần xử lý'), u)); }
     var t1 = h('section', { class: 'the' }, h('h2', {}, 'Đơn chờ duyệt')), t2 = h('section', { class: 'the' }, h('h2', {}, 'Hôm nay'));
@@ -256,18 +259,37 @@ var TRANG = {
   },
   nv: function (o_) {
     tren(o_, 'Nhân viên', nutB('Nhập từ Excel', moNhap, 1), nutB('Thêm nhân viên', function () { moNV(null); }));
-    var k = h('div'), v = function () { var L = LOC.nv; k.textContent = ''; k.append(bang([['Mã NV', function (x) { return x.ma || '–'; }], ['Họ tên', nguoi], ['Team', function (x) { return x.team || '–'; }], ['Chức danh', function (x) { return x.chucDanh || '–'; }], ['Nhận việc', function (x) { return x.nhanViec ? vn(x.nhanViec) : '–'; }], ['Nghỉ việc', function (x) { return x.nghiViec ? vn(x.nghiViec) : '–'; }], ['Phép ' + (D.namPhep - 1) + ' còn', function (x) { return phepCon(x, 0); }, 'r'], ['Phép ' + D.namPhep + ' còn', function (x) { return phepCon(x, 1); }, 'r'], ['', function (x) { return lien('Sửa', function () { moNV(x); }, 'Sửa ' + x.hoTen); }]], D.nv.filter(function (x) { return khop(x, L) && (L.tt === 'all' || x.daNghi === (L.tt === 'nghi')); }), 'Không có nhân viên phù hợp.')); };
-    o_.append(h('section', { class: 'the' }, loc('nv', [['team', dsTeam('Mọi team'), '', 'Team'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k)); v();
+    var k = h('div'), v = function () { var L = LOC.nv; k.textContent = ''; k.append(bang([['Mã NV', function (x) { return x.ma || '–'; }], ['Họ tên', nguoi], ['Phòng ban', function (x) { return x.team || '–'; }], ['Chức danh', function (x) { return x.chucDanh || '–'; }], ['Nhận việc', function (x) { return x.nhanViec ? vn(x.nhanViec) : '–'; }], ['Nghỉ việc', function (x) { return x.nghiViec ? vn(x.nghiViec) : '–'; }], ['Phép ' + (D.namPhep - 1) + ' còn', function (x) { return phepCon(x, 0); }, 'r'], ['Phép ' + D.namPhep + ' còn', function (x) { return phepCon(x, 1); }, 'r'], ['', function (x) { return lien('Sửa', function () { moNV(x); }, 'Sửa ' + x.hoTen); }]], D.nv.filter(function (x) { return khop(x, L) && (L.tt === 'all' || x.daNghi === (L.tt === 'nghi')); }), 'Không có nhân viên phù hợp.')); };
+    o_.append(h('section', { class: 'the' }, loc('nv', [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k)); v();
   },
   nghi: function (o_) { trangDon(o_, true); }, wfh: function (o_) { trangDon(o_, false); },
   phep: function (o_) {
     var nam = D.namPhep, L, ds; tren(o_, 'Phép năm ' + nam, nutB('Tải bảng phép', function () { csvPhep(ds); }, 1));
     var k = h('div'), v = function () { L = LOC.phep; ds = D.nv.filter(function (x) { return khop(x, L) && (L.tt === 'all' || x.daNghi === (L.tt === 'nghi')); }); k.textContent = ''; k.append(bang([['Họ tên', function (x) { return h('div', {}, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.nghiViec ? 'Nghỉ việc ' + vn(x.nghiViec) : x.team)); }], ['Thâm niên', function (x) { return x.phep.thamNien ? '+' + x.phep.thamNien : '–'; }, 'r'], ['Số tháng', function (x) { return x.phep.thang; }, 'r'], ['Phép ' + (nam - 1) + ' còn', function (x) { return phepCon(x, 0); }, 'r'], ['Phép ' + nam + ' được', function (x) { return so(x.phep.nay); }, 'r'], ['Đã dùng', function (x) { return so(x.phep.daDung); }, 'r'], ['Chờ duyệt', function (x) { return so(x.phep.cho); }, 'r'], ['Ứng trước', function (x) { return so(x.phep.ung); }, 'r'], ['Phép ' + nam + ' còn', function (x) { return phepCon(x, 1); }, 'r'], ['Tổng còn', function (x) { return h('b', { class: x.phep.con < 0 ? 'cam' : '' }, so(x.phep.con)); }, 'r']], ds, 'Không có nhân viên phù hợp.')); };
-    o_.append(h('section', { class: 'the' }, loc('phep', [['team', dsTeam('Mọi team'), '', 'Team'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k, an('Năm phép ' + nam + ' tính từ 26/12/' + (nam - 1) + ' đến 25/12/' + nam + '; phép năm trước tự hết sau ngày này. Người nghỉ việc được tính theo số tháng làm đến ngày làm việc cuối; số âm là đã ứng quá.'))); v();
+    o_.append(h('section', { class: 'the' }, loc('phep', [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k, an('Năm phép ' + nam + ' tính từ 26/12/' + (nam - 1) + ' đến 25/12/' + nam + '; phép năm trước tự hết sau ngày này. Người nghỉ việc được tính theo số tháng làm đến ngày làm việc cuối; số âm là đã ứng quá.'))); v();
   },
   team: function (o_) {
-    tren(o_, 'Team & người duyệt', nutB('Thêm team', function () { moTeam(null); }));
-    o_.append(h('section', { class: 'the' }, bang([['Team', function (t) { return h('b', {}, t.ten); }], ['Số người', function (t) { return D.nv.filter(function (n) { return n.team === t.ten && !n.daNghi; }).length; }, 'r'], ['Người duyệt đơn', function (t) { return t.duyet.length ? t.duyet.map(ten).join(', ') : h('span', { class: 'cam' }, 'Chưa có, đơn chuyển về Nhân sự'); }], ['', function (t) { return lien('Sửa', function () { moTeam(t); }, 'Sửa team ' + t.ten); }]], D.team, 'Chưa có team nào.'), an('Mọi người duyệt của team đều nhận email. Một người duyệt là đủ. Đơn của chính người duyệt do người duyệt khác trong team xử lý.')));
+    var L = LOC.team = LOC.team || { tim: '', chon: {} }, k = h('div'), dangLam = function (t) { return D.nv.filter(function (n) { return n.team === t.ten && !n.daNghi; }).length; };
+    tren(o_, 'Phòng ban', nutB('Tải file mẫu', mauPhong, 1), nutB('Nhập từ Excel', moNhapPhong, 1), nutB('+ Thêm phòng ban', function () { moPhong(null); }));
+    var nutTT = h('div', { class: 'nut', style: 'margin:0 0 10px' }), v = function () {
+      var ds = D.team.filter(function (t) { return boDau(t.ten + ' ' + t.ma + ' ' + t.duyet.map(ten).join(' ')).indexOf(boDau(L.tim)) >= 0; }), chon = ds.filter(function (t) { return L.chon[t.ten]; });
+      var doi = function (ngung) { goi('doiTrangThaiTeam', [token, chon.map(function (t) { return t.ten; }), ngung], function (d) { L.chon = {}; ve(d); bao('Đã cập nhật ' + chon.length + ' phòng ban.'); }); };
+      nutTT.textContent = ''; nutTT.hidden = !chon.length; nutTT.append(nutB('Ngừng hoạt động (' + chon.length + ')', function () { doi(true); }, 1), nutB('Hoạt động lại (' + chon.length + ')', function () { doi(false); }, 1));
+      var het = h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', checked: ds.length > 0 && chon.length === ds.length, onchange: function () { ds.forEach(function (t) { L.chon[t.ten] = het.checked; }); v(); } });
+      var tb = h('tbody'), dau_ = h('tr', {}, h('th', {}, het)); ['Văn phòng', 'Mã', 'Tên phòng ban / team', 'Cấp duyệt', 'Nhân sự', 'Trạng thái', ''].forEach(function (x, i) { dau_.append(h('th', { class: i === 4 ? 'r' : '' }, x)); });
+      D.vanPhong.concat([{ ma: '', ten: 'Chưa chọn văn phòng' }]).forEach(function (vp) {
+        var co = ds.filter(function (t) { return t.vp === vp.ma || (!vp.ma && !D.vanPhong.some(function (y) { return y.ma === t.vp; })); }).sort(function (a, b) { return a.tenPhong.localeCompare(b.tenPhong, 'vi'); }); if (!co.length) return;
+        tb.append(h('tr', { class: 'nhom' }, h('td', { colSpan: 8 }, h('b', {}, vp.ten), h('span', { class: 'mo' }, ' · ' + co.length + ' phòng ban · ' + co.reduce(function (s, t) { return s + dangLam(t); }, 0) + ' nhân sự'))));
+        co.forEach(function (t) {
+          var c = h('div'); t.cap.forEach(function (x, i) { if (x.length) c.append(h('div', { class: 'capD' }, h('span', { class: 'nh d' }, 'Cấp ' + (i + 1)), h('span', {}, x.map(ten).join(', ')))); }); if (!t.duyet.length) c.append(h('span', { class: 'cam' }, 'Chưa có, đơn chuyển về Nhân sự'));
+          tb.append(h('tr', {}, h('td', {}, h('input', { type: 'checkbox', checked: !!L.chon[t.ten], 'aria-label': 'Chọn ' + t.ten, onchange: function (e) { L.chon[t.ten] = e.target.checked; v(); } })), h('td', {}, t.vp ? h('span', { class: 'nh d' }, t.vp) : '–'), h('td', {}, t.ma || '–'), h('td', {}, h('b', {}, t.tenPhong)), h('td', {}, c), h('td', { class: 'r' }, dangLam(t)),
+            h('td', {}, h('span', { class: 'nh ' + (t.ngung ? '' : 'd') }, t.ngung ? 'Ngừng' : 'Hoạt động')), h('td', { class: 'nutHang' }, lien('Sao chép', function () { moPhong(null, t); }, 'Sao chép phòng ban ' + t.ten), ' \u00a0 ', lien('Sửa', function () { moPhong(t); }, 'Sửa phòng ban ' + t.ten))));
+        });
+      });
+      k.textContent = ''; k.append(ds.length ? h('div', { class: 'cuon' }, h('table', {}, h('thead', {}, dau_), tb)) : an(D.team.length ? 'Không có phòng ban phù hợp.' : 'Chưa có phòng ban nào. Bấm "Thêm phòng ban", hoặc "Tải file mẫu" để nhập cả danh sách.'));
+    };
+    var tim = h('input', { type: 'search', placeholder: 'Tìm phòng ban, mã hoặc người duyệt', 'aria-label': 'Tìm phòng ban', value: L.tim, oninput: function () { L.tim = tim.value; v(); } });
+    o_.append(h('p', { class: 'mo', style: 'margin:-8px 0 14px' }, 'Đơn của nhân viên → Cấp 1. Người cấp 1 → Cấp 2, người cấp 2 → Cấp 3, người cấp 3 → Nhân sự. Cấp trống thì lên cấp trên. Mỗi cấp nhiều người, ai duyệt trước cũng được.'), h('section', { class: 'the' }, h('div', { class: 'loc4' }, tim), nutTT, k)); v();
   },
   tk: function (o_) {
     var guiDuoc = function (n) { return !n.daNghi && n.tk !== 'Khóa' && n.email !== D.email; }, chuaVao = function (n) { return guiDuoc(n) && n.tk !== 'Đang dùng'; };
@@ -278,8 +300,8 @@ var TRANG = {
       var L = LOC.tk, ds = D.nv.filter(function (x) { return !x.daNghi && khop(x, L) && (!L.tk || x.tk === L.tk); }), moi = ds.filter(chuaVao);
       var het = h('input', { type: 'checkbox', id: 'chonHet', checked: moi.length > 0 && moi.every(function (x) { return CHON[x.email]; }), onchange: function () { moi.forEach(function (x) { CHON[x.email] = het.checked; }); v(); } });
       k.textContent = ''; if (moi.length) k.append(h('label', { class: 'chon' }, het, 'Chọn tất cả ' + moi.length + ' người chưa đăng nhập lần nào'));
-      k.append(bang([['', function (x) { return guiDuoc(x) ? h('input', { type: 'checkbox', checked: !!CHON[x.email], 'aria-label': 'Chọn ' + x.hoTen, onchange: function (e) { CHON[x.email] = e.target.checked; v(); } }) : ''; }], ['Họ tên', nguoi], ['Tên đăng nhập', function (x) { return x.email.split('@')[0]; }], ['Team', function (x) { return x.team || '–'; }],
-        ['Quyền', function (x) { return x.vaiTro + (D.team.some(function (t) { return t.duyet.indexOf(x.email) >= 0; }) ? ', người duyệt' : ''); }], ['Tài khoản', function (x) { return h('span', { class: 'nh ' + ({ 'Đang dùng': 'd', 'Khóa': 't', 'Chờ kích hoạt': 'n' }[x.tk] || '') }, { 'Khóa': 'Đã khóa', 'Chờ kích hoạt': 'Đã gửi, chờ đăng nhập' }[x.tk] || x.tk); }],
+      k.append(bang([['', function (x) { return guiDuoc(x) ? h('input', { type: 'checkbox', checked: !!CHON[x.email], 'aria-label': 'Chọn ' + x.hoTen, onchange: function (e) { CHON[x.email] = e.target.checked; v(); } }) : ''; }], ['Họ tên', nguoi], ['Tên đăng nhập', function (x) { return x.email.split('@')[0]; }], ['Phòng ban', function (x) { return x.team || '–'; }],
+        ['Quyền', function (x) { var ql = D.team.some(function (t) { return t.duyet.indexOf(x.email) >= 0; }); return !ql ? x.vaiTro : x.vaiTro === 'Nhân viên' ? 'Quản lý phòng ban' : x.vaiTro + ', quản lý phòng ban'; }], ['Tài khoản', function (x) { return h('span', { class: 'nh ' + ({ 'Đang dùng': 'd', 'Khóa': 't', 'Chờ kích hoạt': 'n' }[x.tk] || '') }, { 'Khóa': 'Đã khóa', 'Chờ kích hoạt': 'Đã gửi, chờ đăng nhập' }[x.tk] || x.tk); }],
         ['', function (x) {
           if (x.email === D.email) return h('span', { class: 'mo' }, 'Bạn');
           var e = h('div', { class: 'hang' }); e.append(lien('Quyền', function () { moNV(x); }, 'Đổi quyền ' + x.hoTen));
@@ -287,7 +309,7 @@ var TRANG = {
           e.append(lien(x.tk === 'Khóa' ? 'Mở khóa' : 'Khóa', function () { goi('khoaTaiKhoan', [token, x.email, x.tk !== 'Khóa'], function (d) { ve(d); bao('Đã cập nhật tài khoản ' + x.hoTen + '.'); }); })); return e;
         }]], ds, 'Không có tài khoản phù hợp.')); dem();
     };
-    o_.append(h('section', { class: 'the' }, loc('tk', [['team', dsTeam('Mọi team'), '', 'Team'], ['tk', [['', 'Mọi trạng thái'], ['Chưa gửi', 'Chưa gửi'], ['Chờ kích hoạt', 'Đã gửi, chờ đăng nhập'], ['Đang dùng', 'Đang dùng'], ['Khóa', 'Đã khóa']], '', 'Trạng thái']], v), k, an('Thêm nhân viên là có sẵn tài khoản. Mật khẩu tạm được tạo ngẫu nhiên lúc bấm gửi, dùng trong 7 ngày; nhân viên phải đổi khi đăng nhập lần đầu. Hôm nay còn gửi được ' + D.emailCon + ' email.'))); v();
+    o_.append(h('section', { class: 'the' }, loc('tk', [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tk', [['', 'Mọi trạng thái'], ['Chưa gửi', 'Chưa gửi'], ['Chờ kích hoạt', 'Đã gửi, chờ đăng nhập'], ['Đang dùng', 'Đang dùng'], ['Khóa', 'Đã khóa']], '', 'Trạng thái']], v), k, an('Thêm nhân viên là có sẵn tài khoản. Mật khẩu tạm được tạo ngẫu nhiên lúc bấm gửi, dùng trong 7 ngày; nhân viên phải đổi khi đăng nhập lần đầu. Hôm nay còn gửi được ' + D.emailCon + ' email.'))); v();
   },
   xuat: function (o_) {
     tren(o_, 'Xuất dữ liệu'); var t = h('section', { class: 'the' }, h('h2', { style: 'margin-bottom:6px' }, 'Đơn nghỉ, WFH, công tác')); veXuat(t);
@@ -297,7 +319,7 @@ var TRANG = {
 function trangDon(o_, nghi) {
   tren(o_, nghi ? 'Đơn nghỉ phép' : 'Đơn WFH / công tác'); var m = nghi ? 'nghi' : 'wfh', k = h('div'), thang = D.don.map(function (x) { return x.tu.slice(0, 7); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort().reverse();
   var v = function () { var L = LOC[m]; k.textContent = ''; k.append(bang([['Nhân viên', function (x) { return h('div', {}, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.team)); }], [nghi ? 'Loại phép' : 'Hình thức', function (x) { return h('div', {}, x.loai, x.lyDo && h('div', { class: 'mo', style: 'max-width:260px;overflow-wrap:anywhere' }, x.lyDo)); }], ['Thời gian', function (x) { return h('div', {}, khoang(x), h('div', { class: 'mo' }, x.gio)); }], [nghi ? 'Số ngày' : 'Số tiếng', function (x) { return so(nghi ? x.soNgay : x.soGio); }, 'r'], ['Trạng thái', function (x) { return h('div', {}, h('span', { class: 'nh ' + mauTT(x.trangThai) }, x.trangThai), x.nguoiDuyet && h('div', { class: 'mo' }, x.nguoiDuyet)); }], ['', function (x) { return x.duyetDuoc ? lien('Duyệt', function () { moDuyet(x); }, 'Duyệt đơn ' + x.ma) : x.trangThai === 'Đã duyệt' ? lien('Hủy', function () { moHuy(x); }, 'Hủy đơn ' + x.ma) : ''; }]], D.don.filter(function (x) { return (x.nhom === 'Nghỉ') === nghi && khop(x, L) && (!L.tt || x.trangThai === L.tt) && (!L.thang || x.tu.slice(0, 7) <= L.thang && x.den.slice(0, 7) >= L.thang); }), 'Không có đơn phù hợp.')); };
-  o_.append(h('section', { class: 'the' }, loc(m, [['team', dsTeam('Mọi team'), '', 'Team'], ['tt', [['', 'Mọi trạng thái'], ['Chờ duyệt', 'Chờ duyệt'], ['Đã duyệt', 'Đã duyệt'], ['Từ chối', 'Từ chối'], ['Đã hủy', 'Đã hủy']], '', 'Trạng thái'], ['thang', [['', 'Mọi tháng']].concat(thang.map(function (x) { return [x, 'Tháng ' + x.slice(5) + '/' + x.slice(0, 4)]; })), '', 'Tháng']], v), k)); v();
+  o_.append(h('section', { class: 'the' }, loc(m, [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tt', [['', 'Mọi trạng thái'], ['Chờ duyệt', 'Chờ duyệt'], ['Đã duyệt', 'Đã duyệt'], ['Từ chối', 'Từ chối'], ['Đã hủy', 'Đã hủy']], '', 'Trạng thái'], ['thang', [['', 'Mọi tháng']].concat(thang.map(function (x) { return [x, 'Tháng ' + x.slice(5) + '/' + x.slice(0, 4)]; })), '', 'Tháng']], v), k)); v();
 }
 function hoi(t, nd, nut, f) { mo(t, nut, [h('p', { style: 'margin-top:14px' }, nd)], function () { dong(); f(); }); }
 function xongDon(r, t) { dong(); ve(r.tai); bao(r.canhBao || t, !!r.canhBao); }
@@ -309,9 +331,9 @@ function moDuyet(x) {
 function moHuy(x) { var l = h('input', { id: 'hLy', maxLength: 500 }); mo('Hủy đơn ' + x.ma, 'Hủy đơn này', [h('p', { style: 'margin-top:14px' }, x.hoTen + ' · ' + x.loai + ' · ' + khoang(x) + '. Số phép đã trừ sẽ được cộng lại.'), o('Lý do hủy', l, 1)], function () { goi('qtHuyDon', [token, x.ma, l.value], function (r) { xongDon(r, 'Đã hủy đơn ' + x.ma + '.'); }); }); }
 function moNV(x) {
   var c = x || { ma: '', hoTen: '', email: '', team: '', chucDanh: '', nhanViec: '', hetThuViec: '', nghiViec: '', phepCoBan: '', truocCon: '', daDung: '', vaiTro: 'Nhân viên' }, I = function (id, v, t) { return h('input', { id: id, type: t || 'text', value: v || '' }); }, S = function (id, v) { return h('input', { id: id, value: v ? String(v).replace('.', ',') : '', inputMode: 'decimal' }); };
-  var f = { ma: I('kMa', c.ma), hoTen: I('kTen', c.hoTen), email: I('kEm', c.email, 'email'), chucDanh: I('kCd', c.chucDanh), nhanViec: I('kNv', c.nhanViec, 'date'), hetThuViec: I('kTv', c.hetThuViec, 'date'), nghiViec: I('kNg', c.nghiViec, 'date'), phepCoBan: S('kCb', c.phepCoBan), truocCon: S('kTr', c.truocCon), daDung: S('kDd', c.daDung), team: chonDs('kTm', dsTeam('Chưa xếp team'), c.team), vaiTro: chonDs('kVt', [['Nhân viên', 'Nhân viên: gửi đơn của mình'], ['Nhân sự', 'Nhân sự: hồ sơ, mọi đơn, xuất dữ liệu'], ['Chủ tài khoản', 'Chủ tài khoản: toàn quyền']], c.vaiTro) };
+  var f = { ma: I('kMa', c.ma), hoTen: I('kTen', c.hoTen), email: I('kEm', c.email, 'email'), chucDanh: I('kCd', c.chucDanh), nhanViec: I('kNv', c.nhanViec, 'date'), hetThuViec: I('kTv', c.hetThuViec, 'date'), nghiViec: I('kNg', c.nghiViec, 'date'), phepCoBan: S('kCb', c.phepCoBan), truocCon: S('kTr', c.truocCon), daDung: S('kDd', c.daDung), team: chonDs('kTm', dsTeam('Chưa xếp phòng ban').filter(function (t) { return !t[0] || t[0] === c.team || !D.team.some(function (y) { return y.ten === t[0] && y.ngung; }); }), c.team), vaiTro: chonDs('kVt', [['Nhân viên', 'Nhân viên: gửi đơn của mình'], ['Nhân sự', 'Nhân sự: hồ sơ, mọi đơn, xuất dữ liệu'], ['Chủ tài khoản', 'Chủ tài khoản: toàn quyền']], c.vaiTro) };
   f.phepCoBan.placeholder = so(D.phepCoBan); if (D.quyen < 2) { f.vaiTro.disabled = true; if (x) f.email.readOnly = true; }
-  var than = [h('h3', {}, 'Hồ sơ'), h('div', { class: 'o3' }, o('Họ tên', f.hoTen, 1), o('Email công ty', f.email, 1), o('Mã nhân viên', f.ma), o('Team', f.team), o('Chức danh', f.chucDanh), o('Quyền', f.vaiTro), o('Ngày nhận việc (gồm thử việc)', f.nhanViec), o('Ngày hết thử việc', f.hetThuViec), o('Ngày làm việc cuối (khi nghỉ việc)', f.nghiViec)), h('h3', {}, 'Phép năm'), h('div', { class: 'o3' }, o('Phép cơ bản mỗi năm', f.phepCoBan), o('Phép ' + (D.namBatDau - 1) + ' còn dư', f.truocCon), o('Phép ' + D.namBatDau + ' đã dùng trước đó', f.daDung)), an('Thực tập sinh: ghi phép cơ bản là 0. Khi thành nhân viên thì xóa số 0 và sửa ngày nhận việc. Hai ô sau chỉ nhập một lần khi bắt đầu dùng phần mềm. Từ năm ' + (D.namBatDau + 1) + ' phần mềm tự tính.')];
+  var than = [h('h3', {}, 'Hồ sơ'), h('div', { class: 'o3' }, o('Họ tên', f.hoTen, 1), o('Email công ty', f.email, 1), o('Mã nhân viên', f.ma), o('Phòng ban', f.team), o('Chức danh', f.chucDanh), o('Quyền', f.vaiTro), o('Ngày nhận việc (gồm thử việc)', f.nhanViec), o('Ngày hết thử việc', f.hetThuViec), o('Ngày làm việc cuối (khi nghỉ việc)', f.nghiViec)), h('h3', {}, 'Phép năm'), h('div', { class: 'o3' }, o('Phép cơ bản mỗi năm', f.phepCoBan), o('Phép ' + (D.namBatDau - 1) + ' còn dư', f.truocCon), o('Phép ' + D.namBatDau + ' đã dùng trước đó', f.daDung)), an('Thực tập sinh: ghi phép cơ bản là 0. Khi thành nhân viên thì xóa số 0 và sửa ngày nhận việc. Hai ô sau chỉ nhập một lần khi bắt đầu dùng phần mềm. Từ năm ' + (D.namBatDau + 1) + ' phần mềm tự tính.')];
   if (x) { var p = x.phepNghi || x.phep; than.push(h('div', { class: 'tinh' }, x.nghiViec && x.hetThuViec && x.nghiViec <= x.hetThuViec ? h('b', {}, 'Nghỉ khi đang thử việc: không thanh toán phép. ') : x.nghiViec ? h('b', {}, 'Tính đến ngày nghỉ việc ' + vn(x.nghiViec) + ': ' + (p.con < 0 ? 'đã ứng quá ' + so(-p.con) : 'còn ' + so(p.con)) + ' ngày phép. ') : '', 'Năm ' + p.nam + ': (' + so(p.coBan) + ' + ' + p.thamNien + ' thâm niên) / 12 × ' + p.thang + ' tháng = ' + so(p.nay) + ' ngày. Phép ' + (p.nam - 1) + ' còn ' + so(p.truocCon) + ', phép ' + p.nam + ' còn ' + so(p.nayCon) + ', tổng còn ' + so(p.con) + ' ngày.')); }
   mo(x ? 'Hồ sơ: ' + x.hoTen : 'Thêm nhân viên', 'Lưu', than, function () { var g = { emailCu: x ? x.email : '' }; Object.keys(f).forEach(function (k) { g[k] = f[k].value; }); goi('luuNhanVien', [token, g], function (d) { dong(); ve(d); bao('Đã lưu ' + g.hoTen + '.' + (x || D.quyen < 2 ? '' : ' Tài khoản đã tạo, tên đăng nhập: ' + g.email.trim().toLowerCase().split('@')[0] + '. Vào mục Tài khoản để gửi.')); }); });
 }
@@ -320,17 +342,112 @@ function docCsv(t) { // hiểu ô có dấu phẩy, dấu ngoặc kép và xuố
   for (var i = 0; i < t.length; i++) { var c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { o_ += c; i++; } else q = false; } else o_ += c; } else if (c === '"' && !o_) q = true; else if (c === sep) { kq[kq.length - 1].push(o_); o_ = ''; } else if (c === '\n') { kq[kq.length - 1].push(o_); o_ = ''; kq.push([]); } else if (c !== '\r') o_ += c; }
   kq[kq.length - 1].push(o_); return kq;
 }
-function moNhap() {
-  var v = h('textarea', { id: 'kNh', style: 'min-height:170px;white-space:pre;overflow:auto', placeholder: 'Họ tên\tEmail\tTeam\tNgày nhận việc\tPhép ' + (D.namBatDau - 1) + ' còn' }), f = h('input', { type: 'file', id: 'kFi', accept: '.csv,.txt', onchange: function () { var r = new FileReader(); r.onload = function () { v.value = r.result; }; if (f.files[0]) r.readAsText(f.files[0]); } });
-  mo('Nhập từ Excel', 'Nhập', [h('p', { style: 'margin-top:12px' }, 'Trong Excel, bôi đen bảng gồm cả dòng tên cột, sao chép rồi dán vào ô dưới.'), an('Tên cột nhận được: Mã NV, Họ tên, Email, Team, Chức danh, Ngày nhận việc, Ngày hết thử việc, Ngày nghỉ việc, Phép cơ bản, Phép ' + (D.namBatDau - 1) + ' còn, Phép ' + D.namBatDau + ' đã dùng. Chỉ Email là bắt buộc. Người đã có thì cập nhật, người chưa có thì thêm mới; ô trống không làm mất dữ liệu cũ.'), o('Dán bảng', v, 1), o('Hoặc chọn file CSV', f)], function () {
-    goi('nhapNhanVien', [token, docCsv(v.value)], function (r) { dong(); ve(r.tai); bao('Đã thêm ' + r.them + ', cập nhật ' + r.sua + ' nhân viên.' + (r.them ? ' Tài khoản đã tạo, vào mục Tài khoản để gửi.' : '') + (r.teamMoi.length ? ' Team mới cần chọn người duyệt: ' + r.teamMoi.join(', ') + '.' : '')); });
+function boDau(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/\s+/g, ' ').trim(); }
+
+// ----- Đọc và tạo file Excel (.xlsx) ngay trên trình duyệt -----
+/** Trả về các dòng của sheet đầu tiên. */
+function docXlsx(buf) {
+  var u = new Uint8Array(buf), v = new DataView(buf), i = u.length - 22, f = {}; while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--;
+  if (i < 0) return Promise.reject(new Error('xlsx'));
+  for (var n = v.getUint16(i + 10, true), p = v.getUint32(i + 16, true); n--;) { var d = v.getUint16(p + 28, true), l = v.getUint32(p + 42, true), t0 = l + 30 + v.getUint16(l + 26, true) + v.getUint16(l + 28, true); f[new TextDecoder().decode(u.subarray(p + 46, p + 46 + d))] = [v.getUint16(p + 10, true), u.subarray(t0, t0 + v.getUint32(p + 20, true))]; p += 46 + d + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); }
+  var xml = function (t) { if (!f[t]) return Promise.resolve(null); var b = new Blob([f[t][1]]); return new Response(f[t][0] ? b.stream().pipeThrough(new DecompressionStream('deflate-raw')) : b).text().then(function (s) { return new DOMParser().parseFromString(s, 'application/xml'); }); };
+  var the = function (e, t) { return [].slice.call(e.getElementsByTagNameNS('*', t)); }, chu = function (e) { return the(e, 't').filter(function (x) { return x.parentNode.localName !== 'rPh'; }).map(function (x) { return x.textContent; }).join(''); };
+  return Promise.all([xml('xl/workbook.xml'), xml('xl/_rels/workbook.xml.rels'), xml('xl/sharedStrings.xml')]).then(function (r) {
+    var id = the(r[0], 'sheet')[0].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'), dich = the(r[1], 'Relationship').filter(function (x) { return x.getAttribute('Id') === id; })[0].getAttribute('Target'), ss = r[2] ? the(r[2], 'si').map(chu) : [];
+    return xml(dich[0] === '/' ? dich.slice(1) : 'xl/' + dich).then(function (sh) {
+      var kq = the(sh, 'row').map(function (w) {
+        var g = []; the(w, 'c').forEach(function (c) {
+          var j = (c.getAttribute('r') || '').replace(/\d/g, ''), cot = j ? j.split('').reduce(function (s, x) { return s * 26 + x.charCodeAt(0) - 64; }, 0) - 1 : g.length, t = c.getAttribute('t'), gt_ = the(c, 'v')[0]; gt_ = gt_ ? gt_.textContent : '';
+          g[cot] = t === 's' ? ss[+gt_] || '' : t === 'inlineStr' ? chu(c) : t === 'e' ? '' : !t || t === 'n' ? (gt_ === '' ? '' : String(+(+gt_).toPrecision(15))) : gt_;
+        }); for (var x = 0; x < g.length; x++) g[x] = g[x] === undefined ? '' : g[x]; return g;
+      }).filter(function (g) { return g.join('').trim(); });
+      // Excel lưu ngày bằng số ngày tính từ 30/12/1899
+      (kq[0] || []).forEach(function (t, c) { if (/^ngay/.test(boDau(t))) kq.slice(1).forEach(function (g) { if (/^\d{5}(\.\d+)?$/.test(g[c])) g[c] = vn(new Date(Date.UTC(1899, 11, 30) + Math.floor(g[c]) * 864e5).toISOString().slice(0, 10)); }); });
+      return kq;
+    });
   });
 }
-function moTeam(t) {
-  var tn = h('input', { id: 'tTen', value: t ? t.ten : '', maxLength: 100 }), ds = h('div', { style: 'max-height:260px;overflow:auto;border:1px solid var(--vien);border-radius:10px;padding:4px 12px' }), tim = h('input', { type: 'search', placeholder: 'Tìm người', 'aria-label': 'Tìm người', style: 'margin-bottom:6px', oninput: function () { [].forEach.call(ds.children, function (e) { e.hidden = e.textContent.toLowerCase().indexOf(tim.value.toLowerCase()) < 0; }); } });
-  D.nv.filter(function (n) { return !n.daNghi; }).sort(function (a, b) { var d = t ? t.duyet : []; return (d.indexOf(b.email) >= 0) - (d.indexOf(a.email) >= 0) || (b.team === (t && t.ten)) - (a.team === (t && t.ten)); }).forEach(function (n) { ds.append(h('label', { class: 'chon' }, h('input', { type: 'checkbox', value: n.email, checked: !!t && t.duyet.indexOf(n.email) >= 0 }), n.hoTen + (n.team ? ' · ' + n.team : ''))); });
-  var xoa = t && h('div', { class: 'nut' }, h('button', { type: 'button', class: 'b do', onclick: function () { goi('xoaTeam', [token, t.ten], function (d) { dong(); ve(d); bao('Đã xóa team ' + t.ten + '.'); }); } }, 'Xóa team'));
-  mo(t ? 'Sửa team' : 'Thêm team', 'Lưu', [o('Tên team', tn, 1), h('div', { class: 'nhan' }, 'Người duyệt đơn (chọn được nhiều người)'), tim, ds, xoa || ''], function () { goi('luuTeam', [token, { tenCu: t ? t.ten : '', ten: tn.value, duyet: [].map.call(ds.querySelectorAll('input:checked'), function (e) { return e.value; }) }], function (d) { dong(); ve(d); bao('Đã lưu team ' + tn.value + '.'); }); });
+/** ds: [{ ten, rong: [độ rộng cột], dong: [[chữ]], chon: { A: 'HN,HCM' } }]. Mọi ô để dạng chữ, nên gõ 01/03/2027 không bị Excel đảo ngày tháng. */
+function taoXlsx(ds) {
+  // Tách dấu < và ? vì Apps Script hiểu cặp đó là thẻ mẫu
+  var X = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>', M = 'http://schemas.openxmlformats.org/', NS = 'xmlns="' + M + 'spreadsheetml/2006/main"', e = function (s) { return String(s === undefined || s === null ? '' : s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }, chuC = function (i) { return String.fromCharCode(65 + i); };
+  var f = [['[Content_Types].xml', X + '<Types xmlns="' + M + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + ds.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+    ['_rels/.rels', X + '<Relationships xmlns="' + M + 'package/2006/relationships"><Relationship Id="rId1" Type="' + M + 'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', X + '<workbook ' + NS + ' xmlns:r="' + M + 'officeDocument/2006/relationships"><sheets>' + ds.map(function (s, i) { return '<sheet name="' + e(s.ten) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="' + M + 'package/2006/relationships">' + ds.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + M + 'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId99" Type="' + M + 'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', X + '<styleSheet ' + NS + '><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF006939"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs></styleSheet>']];
+  ds.forEach(function (s, i) {
+    var ck = Object.keys(s.chon || {});
+    f.push(['xl/worksheets/sheet' + (i + 1) + '.xml', X + '<worksheet ' + NS + '><sheetViews><sheetView workbookViewId="0"' + (i ? '' : ' tabSelected="1"') + '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + s.rong.map(function (w, c) { return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + w + '" style="1" customWidth="1"/>'; }).join('') + '</cols><sheetData>' + s.dong.map(function (r, y) { return '<row r="' + (y + 1) + '">' + r.map(function (x, c) { return '<c r="' + chuC(c) + (y + 1) + '" s="' + (y ? 1 : 2) + '" t="inlineStr"><is><t xml:space="preserve">' + e(x) + '</t></is></c>'; }).join('') + '</row>'; }).join('') + '</sheetData>' +
+      (ck.length ? '<dataValidations count="' + ck.length + '">' + ck.map(function (c) { return '<dataValidation type="list" allowBlank="1" sqref="' + c + '2:' + c + '600"><formula1>"' + e(s.chon[c]) + '"</formula1></dataValidation>'; }).join('') + '</dataValidations>' : '') + '</worksheet>']);
+  });
+  var bang_ = [], c, i, j; for (i = 0; i < 256; i++) { for (c = i, j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; bang_[i] = c >>> 0; }
+  var phan = [], muc = [], vt = 0, so2 = function (ds_) { var b = new DataView(new ArrayBuffer(ds_.reduce(function (s, x) { return s + x[0]; }, 0))), k = 0; ds_.forEach(function (x) { if (x[0] === 2) b.setUint16(k, x[1], true); else b.setUint32(k, x[1], true); k += x[0]; }); return new Uint8Array(b.buffer); };
+  f.forEach(function (x) { // zip không nén
+    var t = new TextEncoder().encode(x[0]), d = new TextEncoder().encode(x[1]), r = 0xffffffff; for (var k = 0; k < d.length; k++) r = bang_[(r ^ d[k]) & 255] ^ (r >>> 8); r = (r ^ 0xffffffff) >>> 0;
+    var chung = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 33], [4, r], [4, d.length], [4, d.length], [2, t.length], [2, 0]]; phan.push(so2([[4, 0x04034b50]].concat(chung)), t, d);
+    muc.push(so2([[4, 0x02014b50], [2, 20]].concat(chung, [[2, 0], [2, 0], [2, 0], [4, 0], [4, vt]])), t); vt += 30 + t.length + d.length;
+  });
+  var dai = muc.reduce(function (s, x) { return s + x.length; }, 0); return new Blob(phan.concat(muc, [so2([[4, 0x06054b50], [2, 0], [2, 0], [2, f.length], [2, f.length], [4, dai], [4, vt], [2, 0]])]));
+}
+function taiXlsx(ten_, ds) { taiFile(ten_, taoXlsx(ds), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+/** Ô dán bảng và ô chọn file. Chọn file Excel thì nội dung hiện ra ô dán để xem lại trước khi nhập. */
+function oNhap(goiY) {
+  var v = h('textarea', { id: 'kNh', style: 'min-height:170px;white-space:pre;overflow:auto', placeholder: goiY }), f = h('input', { type: 'file', id: 'kFi', accept: '.xlsx,.csv,.txt', onchange: function () {
+    var t = f.files[0], hong = function () { v.value = ''; bao('Không đọc được file này. Vui lòng lưu file dạng .xlsx, hoặc sao chép bảng rồi dán vào ô dưới.', true); }; if (!t) return; bao('');
+    if (/\.(csv|txt)$/i.test(t.name)) return t.text().then(function (s) { v.value = s; });
+    t.arrayBuffer().then(docXlsx).then(function (r) { v.value = r.map(function (g) { return g.map(function (x) { return /["\t\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join('\t'); }).join('\n'); }).catch(hong);
+  } });
+  v.required = true; return { v: v, el: [o('Chọn file Excel (.xlsx) hoặc CSV', f), h('div', {}, h('label', { for: 'kNh', class: 'sao' }, 'Hoặc dán bảng, gồm cả dòng tên cột'), v)] };
+}
+function moNhap() {
+  var a = D.namBatDau - 1, b = D.namBatDau, n = oNhap('Họ tên\tEmail\tĐịa điểm\tPhòng ban\tNgày nhận việc\tPhép ' + a + ' còn');
+  mo('Nhập nhân viên từ Excel', 'Nhập', [h('div', { class: 'nut' }, h('button', { type: 'button', class: 'b p', onclick: mauNV }, 'Tải file mẫu')), an('Tên cột nhận được: Mã NV, Họ tên, Email, Địa điểm, Phòng ban (hoặc Team), Chức danh, Ngày nhận việc, Ngày hết thử việc, Ngày nghỉ việc, Phép cơ bản, Phép ' + a + ' còn, Phép ' + b + ' đã dùng. Chỉ Email là bắt buộc. Người đã có thì cập nhật, người chưa có thì thêm mới; ô trống không làm mất dữ liệu cũ.')].concat(n.el), function () {
+    goi('nhapNhanVien', [token, docCsv(n.v.value)], function (r) { dong(); ve(r.tai); bao('Đã thêm ' + r.them + ', cập nhật ' + r.sua + ' nhân viên.' + (r.them ? ' Tài khoản đã tạo, vào mục Tài khoản để gửi.' : '') + (r.teamMoi.length ? ' Phòng ban mới cần chọn người duyệt: ' + r.teamMoi.join(', ') + '.' : '')); });
+  });
+}
+function mauNV() {
+  var a = D.namBatDau - 1, b = D.namBatDau, vp = D.vanPhong.map(function (x) { return x.ma; }).join(',');
+  taiXlsx('mau-nhan-vien.xlsx', [{ ten: 'Nhân viên', rong: [10, 26, 32, 12, 24, 22, 16, 18, 16, 13, 15, 18], chon: { D: vp }, dong: [['Mã NV', 'Họ tên', 'Email', 'Địa điểm', 'Team', 'Chức danh', 'Ngày nhận việc', 'Ngày hết thử việc', 'Ngày nghỉ việc', 'Phép cơ bản', 'Phép ' + a + ' còn', 'Phép ' + b + ' đã dùng']] },
+    { ten: 'Hướng dẫn', rong: [26, 90], dong: [['Cột', 'Cách điền'], ['Email', 'Bắt buộc. Phần trước @ là tên đăng nhập.'], ['Địa điểm', D.vanPhong.map(function (x) { return x.ma + ' = ' + x.ten; }).join('; ')], ['Team', 'Tên hoặc mã phòng ban. Chưa có thì phần mềm tự tạo.'], ['Các cột ngày', 'dd/mm/yyyy, ví dụ 01/03/2027.'], ['Ngày hết thử việc', 'Chỉ điền cho người đang thử việc.'], ['Phép cơ bản', 'Để trống là ' + so(D.phepCoBan) + ' ngày. Thực tập sinh ghi 0.']] }]);
+}
+
+// ----- Phòng ban -----
+/** Chọn nhiều người cho một cấp: gõ tên (không cần dấu) hoặc mã rồi bấm vào gợi ý. */
+function chonNguoi(cap, ds, phu) {
+  var ch = h('div'), gy = h('div', { class: 'goiY', hidden: true }), tim = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Tìm theo tên hoặc mã nhân viên để thêm…', 'aria-label': 'Thêm người duyệt cấp ' + cap });
+  var ve_ = function () { ch.textContent = ''; ds.forEach(function (e, i) { ch.append(h('div', { class: 'ng' }, h('span', {}, ten(e)), h('button', { type: 'button', class: 'x', 'aria-label': 'Bỏ ' + ten(e) + ' khỏi cấp ' + cap, onclick: function () { ds.splice(i, 1); ve_(); } }, '×'))); }); };
+  var them = function (e) { ds.push(e); tim.value = ''; loc_(); ve_(); tim.focus(); };
+  var loc_ = function () { var t = boDau(tim.value); gy.textContent = ''; if (t) D.nv.filter(function (n) { return !n.daNghi && ds.indexOf(n.email) < 0 && boDau(n.hoTen + ' ' + n.ma + ' ' + n.email).indexOf(t) >= 0; }).slice(0, 7).forEach(function (n) { gy.append(h('button', { type: 'button', onclick: function () { them(n.email); } }, h('b', {}, n.hoTen), h('span', { class: 'mo' }, [n.ma, n.team, n.email].filter(String).map(function (x) { return ' · ' + x; }).join('')))); }); if (t && !gy.children.length) gy.append(h('div', { class: 'mo', style: 'padding:9px 12px' }, 'Không tìm thấy ai.')); gy.hidden = !t; };
+  tim.oninput = loc_; tim.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = gy.querySelector('button'); if (b) b.click(); } }; ve_();
+  return h('div', { class: 'capO' }, h('b', {}, 'Cấp ' + cap), h('span', { class: 'mo' }, ' ' + phu), ch, tim, gy);
+}
+/** t: phòng đang sửa; sao: phòng để sao chép. */
+function moPhong(t, sao) {
+  var c = t || sao || { vp: '', ma: '', tenPhong: '', cap: [[], [], []] }, cap = c.cap.map(function (x) { return x.slice(); }), khac = D.vanPhong.filter(function (v) { return !D.team.some(function (x) { return x.vp === v.ma && x.tenPhong === c.tenPhong; }); })[0];
+  var vp = chonDs('tVp', [['', '— Chọn —']].concat(D.vanPhong.map(function (v) { return [v.ma, v.ten]; })), t ? t.vp : sao && khac ? khac.ma : ''), ma_ = h('input', { id: 'tMa', value: c.ma, maxLength: 30 }), tn = h('input', { id: 'tTen', value: c.tenPhong, maxLength: 100 }), tt = chonDs('tTt', [['', 'Hoạt động'], ['1', 'Ngừng']], t && t.ngung ? '1' : '');
+  var co = {}, loai = D.team.filter(function (x) { return !co[x.tenPhong] && (co[x.tenPhong] = 1); }), tm = chonDs('tTm', [['', '— Chọn —']].concat(loai.map(function (x) { return [x.tenPhong, x.tenPhong]; })), co[c.tenPhong] ? c.tenPhong : ''), db = h('input', { type: 'checkbox', id: 'tDb', checked: /^admin/i.test(c.tenPhong) }), daCham = false;
+  db.onchange = function () { daCham = true; }; var admin = function () { if (!daCham) db.checked = /^admin/i.test(tn.value.trim()); }; tn.oninput = admin;
+  tm.onchange = function () { var x = loai.filter(function (y) { return y.tenPhong === tm.value; })[0]; if (x) { ma_.value = x.ma; tn.value = x.tenPhong; admin(); } };
+  var xoa = t && h('div', { class: 'nut' }, h('button', { type: 'button', class: 'b do', onclick: function () { goi('xoaTeam', [token, t.ten], function (d) { dong(); ve(d); bao('Đã xóa phòng ban ' + t.ten + '.'); }); } }, 'Xóa phòng ban'));
+  mo(t ? 'Sửa phòng ban' : 'Thêm phòng ban', 'Lưu', [h('div', { class: 'o2' }, o('Văn phòng', vp), o('Team (chọn để điền nhanh)', tm), o('Mã', ma_), o('Tên phòng ban', tn, 1), o('Trạng thái', tt)), h('div', { class: 'nhan', style: 'margin-top:18px' }, 'Cấp duyệt đơn (nghỉ phép, WFH, công tác)'), an('Nhân viên → Cấp 1 duyệt. Người cấp 1 → Cấp 2 duyệt (phòng không có cấp 2 → Cấp 3). Người cấp 2 → Cấp 3 duyệt. Người cấp 3 → Nhân sự duyệt. Cấp nào trống thì đơn chuyển lên cấp trên, không có ai thì chuyển Nhân sự.'),
+    chonNguoi(1, cap[0], 'duyệt nhân viên (vd Manager)'), chonNguoi(2, cap[1], 'duyệt người cấp 1 (vd Senior manager)'), chonNguoi(3, cap[2], 'duyệt người cấp 2, hoặc cấp 1 nếu không có cấp 2 (vd Giám đốc)'),
+    h('label', { class: 'chon', style: 'margin-top:14px' }, db, 'Áp dụng 3 cấp duyệt này cho phòng cùng tên ở văn phòng khác'), an('Người được chọn duyệt tự có quyền "Quản lý phòng ban", thấy mục Duyệt đơn trên trang nhân viên.'), xoa || ''], function () {
+    goi('luuTeam', [token, { tenCu: t ? t.ten : '', vanPhong: vp.value, ma: ma_.value, ten: tn.value, cap: cap, ngung: !!tt.value, dongBo: db.checked }], function (d) { dong(); ve(d); bao('Đã lưu phòng ban ' + tn.value + '.'); });
+  });
+}
+function mauPhong() {
+  var lam = D.nv.filter(function (n) { return !n.daNghi; }), goiTen = function (e) { var t = ten(e); return lam.filter(function (n) { return boDau(n.hoTen) === boDau(t); }).length === 1 ? t : e; };
+  taiXlsx('phong-ban_' + D.homNay + '.xlsx', [{ ten: 'Phòng ban', rong: [12, 12, 28, 36, 36, 44, 14], chon: { A: D.vanPhong.map(function (x) { return x.ma; }).join(','), G: 'Hoạt động,Ngừng' }, dong: [['Văn phòng', 'Mã', 'Tên phòng ban', 'Cấp 1', 'Cấp 2', 'Cấp 3', 'Trạng thái']].concat(D.team.map(function (t) { return [t.vp, t.ma, t.tenPhong].concat(t.cap.map(function (x) { return x.map(goiTen).join('; '); }), t.ngung ? 'Ngừng' : 'Hoạt động'); })) },
+    { ten: 'Nhân sự để tra cứu', rong: [12, 30, 34, 30], dong: [['Mã NV', 'Họ tên', 'Email', 'Phòng ban']].concat(lam.map(function (n) { return [n.ma, n.hoTen, n.email, n.team]; })) },
+    { ten: 'Hướng dẫn', rong: [22, 95], dong: [['Mục', 'Cách điền'], ['Mỗi dòng', 'Một phòng ban của một văn phòng. Hai văn phòng cùng có Tax team thì ghi 2 dòng.'], ['Văn phòng', D.vanPhong.map(function (x) { return x.ma + ' = ' + x.ten; }).join('; ')], ['Cấp 1, Cấp 2, Cấp 3', 'Họ tên, mã nhân viên hoặc email. Nhiều người thì cách nhau bằng dấu chấm phẩy, ví dụ: Nguyễn Văn A; Trần Thị B. Hai người trùng tên thì ghi email. Mỗi người chỉ ở một cấp của phòng.'], ['Ô cấp duyệt để trống', 'Phòng đó không có cấp này. Phòng đã có trong phần mềm mà ô để trống thì người duyệt cũ của cấp đó bị bỏ.'], ['Phòng không có trong file', 'Giữ nguyên, không bị xóa.'], ['Nhập nhân viên trước', 'Người duyệt phải có trong danh sách nhân viên thì phần mềm mới nhận ra.']] }]);
+  bao('Đã tải file mẫu' + (D.team.length ? ', có sẵn ' + D.team.length + ' phòng ban hiện tại.' : '.'));
+}
+function moNhapPhong() {
+  var n = oNhap('Văn phòng\tMã\tTên phòng ban\tCấp 1\tCấp 2\tCấp 3');
+  mo('Nhập phòng ban từ Excel', 'Nhập', [h('div', { class: 'nut' }, h('button', { type: 'button', class: 'b p', onclick: mauPhong }, 'Tải file mẫu')), an('Phòng đã có thì cập nhật, chưa có thì thêm mới, phòng không có trong file thì giữ nguyên. Ô cấp duyệt để trống nghĩa là không có cấp đó. Cần nhập nhân viên trước để phần mềm nhận ra người duyệt.')].concat(n.el), function () {
+    goi('nhapTeam', [token, docCsv(n.v.value)], function (r) { dong(); ve(r.tai); bao('Đã thêm ' + r.them + ', cập nhật ' + r.sua + ' phòng ban.' + (r.chuaDuyet.length ? ' Chưa có người duyệt: ' + r.chuaDuyet.join(', ') + '.' : '') + (r.chuaVP.length ? ' Còn nhân viên ở phòng chưa ghi văn phòng, cần chuyển họ: ' + r.chuaVP.join(', ') + '.' : '')); });
+  });
 }
 function hoiGui(ds) {
   var dung = ds.filter(function (x) { return x.tk === 'Đang dùng'; }), than = [h('p', { style: 'margin-top:14px' }, 'Gửi link, tên đăng nhập và mật khẩu tạm tới ' + (ds.length === 1 ? ds[0].email : 'email của ' + ds.length + ' người') + '?')];

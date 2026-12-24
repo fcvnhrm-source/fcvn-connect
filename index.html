@@ -142,7 +142,7 @@ function gioO(id, v, nhan, doi) {
   return e;
 }
 function gioOk(v) { return /^\d\d:\d\d$/.test(v); }
-function taiFile(ten, nd) { var a = h('a', { href: URL.createObjectURL(new Blob([nd], { type: 'text/plain;charset=utf-8' })), download: ten }); document.body.append(a); a.click(); a.remove(); }
+function taiFile(ten, nd, loai) { var a = h('a', { href: URL.createObjectURL(new Blob([nd], { type: loai || 'text/plain;charset=utf-8' })), download: ten }); document.body.append(a); a.click(); a.remove(); }
 
 var laAdmin = false; // vừa đăng nhập bằng tên admin: trang nhân viên sẽ chuyển sang trang quản trị
 // Đăng nhập, quên mật khẩu, đổi mật khẩu tạm: dùng chung cho hai trang
