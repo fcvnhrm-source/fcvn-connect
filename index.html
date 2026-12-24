@@ -16,6 +16,14 @@
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
+// Giữ giao diện trên máy (sw.js) để mở ngay; có bản mới thì tải lại nếu người dùng chưa làm gì dở
+if (navigator.serviceWorker) {
+  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    var mk = document.getElementById('mk'), hop = document.getElementById('hop');
+    if (e.data && e.data.banMoi === (location.pathname.split('/').pop() || 'index.html') && performance.now() < 15000 && !window.dangGoi && !(hop && hop.open) && !(mk && mk.value)) location.reload();
+  });
+}
 if (new URLSearchParams(location.search).get('trang') === 'quantri' || (function () { try { return !/[?&]tab=/.test(location.search) && localStorage.getItem('fcvn_admin') && (localStorage.getItem('fcvn_connect') || sessionStorage.getItem('fcvn_connect')); } catch (e) {} })()) { window.DANG_CHUYEN = 1; location.replace('quantri.html'); }
 // Thay cho google.script.run: cùng cách gọi, nhưng qua doPost trong Code.gs
 window.google = { script: { get run() {
@@ -29,6 +37,8 @@ window.google = { script: { get run() {
   } });
   return may;
 } } };
+// Chưa đăng nhập: gọi trước một lượt rỗng để máy chủ Google sẵn sàng khi bấm Đăng nhập
+try { if (!window.DANG_CHUYEN && !localStorage.getItem('fcvn_connect') && !sessionStorage.getItem('fcvn_connect')) fetch('https://script.google.com/macros/s/AKfycbwseblTOh8hrLxY2ql5HB8M8tZvIYbE5OciTNesoRNBVInpZ3TMcMY1ckPCejAcaZy1/exec', { method: 'POST', credentials: 'omit', body: '{}' }).catch(function () {}); } catch (e) {}
 </script>
 <style>
   :root { --x:#006939; --x2:#004d29; --nhat:#e8f5ec; --chu:#1f2933; --mo:#667085; --vien:#d9dee3; --nen:#f3f5f4; --do:#b42318; }
@@ -87,6 +97,7 @@ window.google = { script: { get run() {
   table { width:100%; border-collapse:collapse; font-size:14.5px; } th { text-align:left; font-size:13px; color:var(--mo); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--vien); white-space:nowrap; } td { padding:10px; border-bottom:1px solid #e8ebee; vertical-align:top; } tbody tr:hover { background:#fafbfb; } .r { text-align:right; font-variant-numeric:tabular-nums; } .cuon { overflow-x:auto; }
   .moi { position:fixed; top:calc(12px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); background:#1f2933; color:#fff; font-size:13px; border-radius:99px; padding:5px 14px; z-index:9; pointer-events:none; }
   .ho { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:13px 0; border-bottom:1px solid #e8ebee; } .ho:last-child { border:0; padding-bottom:0; } .ho > :last-child { text-align:right; overflow-wrap:anywhere; min-width:0; } .ho > .mo { flex:none; max-width:55%; font-size:14.5px; }
+  .nn { display:inline-flex; border:1px solid var(--vien); border-radius:10px; overflow:hidden; } .nn button { background:#fff; border:0; font:inherit; font-size:14px; font-weight:600; color:var(--mo); padding:8px 13px; min-height:40px; cursor:pointer; } .nn button[aria-pressed=true] { background:var(--x); color:#fff; }
   [hidden] { display:none !important; }
   @media (max-width:520px) { .o2.xep { grid-template-columns:1fr; gap:0; } .buoi { grid-template-columns:112px 1fr 1fr; gap:8px; } nav button { font-size:14px; } }
 </style>
@@ -98,11 +109,100 @@ var HINH = {
   quanTri: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', toi: 'M12 12a4 4 0 100-8 4 4 0 000 8zM5 21c0-4 3-6 7-6s7 2 7 6'
 };
 function hinh(k) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', HINH[k]); s.append(p); return s; }
+// ===== Ngôn ngữ: chữ gốc là tiếng Việt, tiếng Anh tra ở TU (đúng cả câu) hoặc MAU (câu có số, ngày, tên). Trang quản trị chỉ có tiếng Việt. =====
+var EN = null;
+function laEn() { if (EN === null) EN = !window.QT && kho('nn') === 'en'; return EN; }
+/** Chọn câu theo ngôn ngữ, cho câu ghép nhiều phần. */
+function C(vi, en) { return laEn() ? en : vi; }
+var TU = {
+  'Đăng nhập': 'Sign in', 'Đăng ký nghỉ phép, làm việc tại nhà, công tác': 'Leave, work from home and business trips', 'Tên đăng nhập': 'Username', 'Mật khẩu': 'Password', 'Hiện mật khẩu': 'Show password', 'Ẩn mật khẩu': 'Hide password',
+  'Ghi nhớ đăng nhập trên máy này': 'Keep me signed in on this device', 'Tên đăng nhập là phần trước @ trong email công ty.': 'Your username is the part before @ in your company email.', 'Quên mật khẩu? Vui lòng liên hệ bộ phận nhân sự để được cấp lại.': 'Forgot your password? Please ask HR for a new one.',
+  'Đặt mật khẩu của bạn': 'Set your password', 'Bạn đang dùng mật khẩu tạm. Vui lòng thay mật khẩu tạm bằng mật khẩu riêng.': 'You are using a temporary password. Please replace it with your own.', 'Mật khẩu tạm': 'Temporary password', 'Mật khẩu mới (từ 8 ký tự)': 'New password (at least 8 characters)', 'Lưu mật khẩu': 'Save password',
+  'Đang tải…': 'Loading…', 'Đang cập nhật…': 'Updating…', 'Đang xử lý…': 'Processing…', 'Chưa cập nhật được, dữ liệu đang hiện có thể đã cũ. Vui lòng kiểm tra mạng và tải lại trang.': 'Could not update, so the data shown may be out of date. Please check your connection and reload.',
+  'Không nhận được phản hồi, vui lòng thử lại.': 'No response received. Please try again.', 'Không kết nối được. Vui lòng kiểm tra mạng và thử lại.': 'Could not connect. Please check your connection and try again.',
+  'Đóng': 'Close', 'Hủy': 'Cancel', 'Lưu': 'Save', 'Mở': 'Open', 'Xem': 'View', 'Đổi': 'Change', 'Nhập giờ dạng 08:30': 'Enter the time as 08:30', 'vd 08:30': 'e.g. 08:30', 'Ngôn ngữ': 'Language',
+  'Trang quản trị': 'Admin page (Vietnamese)', 'Đang mở trang quản trị. Nếu trang không tự chuyển, bấm nút dưới đây.': 'Opening the admin page. If nothing happens, use the button below.', 'Mở trang quản trị': 'Open admin page',
+  'Trang chủ': 'Home', 'Đơn từ': 'Requests', 'Duyệt đơn': 'Approvals', 'Tôi': 'Me', 'Xin chào, ': 'Hello, ', 'Hôm nay': 'Today', 'Đây là tài khoản quản trị, không tính phép năm và không gửi đơn.': 'This is an admin account. It has no annual leave and cannot send requests.',
+  'Xin nghỉ': 'Request leave', 'WFH / công tác': 'WFH / business trip', 'Lịch nghỉ & WFH': 'Leave & WFH calendar', '← Hôm nay': '← Today', 'Tuần này và tuần sau →': '2 weeks →', 'Không có ai nghỉ hay WFH.': 'No one is on leave or working from home.', 'Chưa có lịch nào.': 'Nothing scheduled yet.',
+  'Nghỉ phép, làm việc tại nhà, công tác': 'Leave, work from home, business trips', 'Đơn của tôi': 'My requests', 'Hủy đơn': 'Cancel request', 'Bấm lần nữa để hủy': 'Tap again to cancel', 'Bạn chưa có đơn nào.': 'You have no requests yet.', 'Ghi chú: ': 'Note: ', 'Lý do: ': 'Reason: ',
+  'Không có đơn nào chờ duyệt': 'No requests waiting for approval', 'Ghi chú (bắt buộc khi từ chối)': 'Note (required when declining)', 'Duyệt': 'Approve', 'Từ chối': 'Declined',
+  'Nghỉ': 'Leave', 'Công tác': 'Business trip', 'Chờ duyệt': 'Pending', 'Đã duyệt': 'Approved', 'Đã từ chối': 'Declined', 'Đã hủy': 'Cancelled', 'Cả ngày': 'Full day', 'Buổi sáng': 'Morning', 'Buổi chiều': 'Afternoon', '2 tiếng': '2 hours', 'buổi sáng': 'morning', 'buổi chiều': 'afternoon',
+  'Phép năm': 'Annual leave', 'Nghỉ ốm (hưởng BHXH)': 'Sick leave (social insurance)', 'Kết hôn': 'Marriage leave', 'Con kết hôn': 'Child\'s marriage', 'Tang (bố/mẹ/vợ/chồng/con)': 'Bereavement (parent/spouse/child)', 'Nghỉ không lương': 'Unpaid leave', 'Thai sản': 'Maternity leave',
+  'Special day (nghỉ hưởng nguyên lương)': 'Special day (fully paid)', 'Nghỉ chăm con dưới 7 tuổi ốm (hưởng BHXH)': 'Care for a sick child under 7 (social insurance)', 'Làm việc tại nhà (WFH)': 'Work from home (WFH)', 'Đi công tác': 'Business trip',
+  'Nhân viên': 'Employee', 'Nhân sự': 'HR', 'Chủ tài khoản': 'Account owner',
+  'Công việc': 'Work', 'Văn phòng': 'Office', 'Phòng ban': 'Department', 'Vị trí': 'Position', 'Ngày vào': 'Start date', 'Hết thử việc': 'Probation ends', 'Thâm niên': 'Length of service', 'Ngày làm việc cuối': 'Last working day', 'Email công ty': 'Company email',
+  'Được dùng phép từ': 'Annual leave available from', 'Đã nghỉ': 'Used', 'Còn lại': 'Remaining', 'Đổi mật khẩu': 'Change password', 'Cách thêm icon vào điện thoại': 'Add the app to your phone', 'Đăng xuất': 'Sign out', 'Mật khẩu hiện tại': 'Current password',
+  'Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.': 'Password changed. Your other devices have been signed out.', 'Phép năm còn lại': 'Annual leave balance', 'Hạn dùng': 'Use by', 'Dùng từ': 'Available from', 'Nghỉ trước ngày này tính là nghỉ không lương': 'Leave before this date is unpaid',
+  '— Chọn —': '— Select —', 'Từ giờ': 'From', 'Đến giờ': 'To', 'Thời gian (khi nghỉ 1 ngày)': 'Time (for 1-day leave)', 'Bắt đầu': 'Start', 'Kết thúc': 'End', 'Giờ làm việc mỗi ngày': 'Working hours each day', 'Chỉ làm nửa ngày thì bỏ chọn buổi còn lại.': 'For half a day, untick the other session.',
+  '2 tiếng, tự chọn giờ (0,25 ngày)': '2 hours, choose the time (0.25 day)', 'Chọn ngày để xem số ngày (đã trừ cuối tuần, ngày lễ).': 'Pick dates to see the number of days (weekends and holidays excluded).', 'Ngày kết thúc phải sau ngày bắt đầu.': 'The end date must be on or after the start date.',
+  'Đơn xin nghỉ phép': 'Leave request', 'Đăng ký làm việc tại nhà / công tác': 'Work from home / business trip request', 'Gửi đơn': 'Send', 'Loại phép': 'Leave type', 'Hình thức': 'Type', 'Từ ngày': 'From date', 'Đến ngày (trống = 1 ngày)': 'To date (blank = 1 day)', 'Lý do': 'Reason', 'Nội dung công việc / lý do': 'Work details / reason',
+  // thông báo từ máy chủ
+  'Yêu cầu không hợp lệ.': 'Invalid request.', 'Hệ thống gặp lỗi, vui lòng thử lại hoặc báo bộ phận nhân sự.': 'Something went wrong. Please try again or contact HR.', 'Hệ thống đang bận, vui lòng thử lại sau ít giây.': 'The system is busy. Please try again in a few seconds.',
+  'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 1 giờ, hoặc nhờ quản trị cấp lại mật khẩu.': 'Too many failed attempts. Please try again in 1 hour, or ask HR for a new password.', 'Tên đăng nhập hoặc mật khẩu không đúng.': 'Incorrect username or password.', 'Mật khẩu tạm đã hết hạn. Vui lòng nhờ quản trị cấp lại.': 'Your temporary password has expired. Please ask HR for a new one.',
+  'Mật khẩu hiện tại không đúng.': 'The current password is incorrect.', 'Mật khẩu mới phải khác mật khẩu hiện tại.': 'The new password must be different from the current one.', 'Mật khẩu cần từ 8 ký tự trở lên.': 'The password must have at least 8 characters.', 'Vui lòng đăng nhập lại.': 'Please sign in again.', 'Phiên đăng nhập đã hết hạn.': 'Your session has expired.',
+  'Tài khoản không còn hoạt động.': 'This account is no longer active.', 'Vui lòng đổi mật khẩu tạm trước.': 'Please change your temporary password first.', 'Bạn không có quyền làm việc này.': 'You do not have permission to do this.',
+  'Chưa có người duyệt đơn của bạn. Vui lòng báo bộ phận nhân sự.': 'No approver is set for your requests. Please contact HR.', 'Vui lòng chọn loại đơn.': 'Please choose a request type.', 'Tài khoản quản trị không gửi đơn. Vui lòng đăng nhập bằng tài khoản nhân viên của bạn.': 'Admin accounts cannot send requests. Please sign in with your employee account.', 'Vui lòng chọn ngày.': 'Please pick a date.',
+  'Khoảng thời gian quá dài, vui lòng kiểm tra lại ngày.': 'The period is too long. Please check the dates.', 'Vui lòng nhập nội dung công việc hoặc lý do.': 'Please enter the work details or reason.', 'Lý do tối đa 500 ký tự.': 'The reason can have up to 500 characters.', 'Special day chỉ nghỉ trọn 1 ngày.': 'Special day must be taken as one full day.',
+  'Khoảng này chỉ gồm cuối tuần hoặc ngày lễ nên không cần gửi đơn.': 'These dates are all weekends or holidays, so no request is needed.', 'Loại đơn này không gửi được cho ngày đã qua. Vui lòng liên hệ bộ phận nhân sự.': 'This request type cannot be sent for past dates. Please contact HR.', 'Bạn đã gửi quá nhiều đơn hôm nay. Vui lòng liên hệ bộ phận nhân sự.': 'You have sent too many requests today. Please contact HR.',
+  'Bạn đang thử việc nên chưa dùng được phép năm.': 'You are on probation, so annual leave is not available yet.', 'Vui lòng nhập giờ bắt đầu và kết thúc, ví dụ 10:00 đến 12:00.': 'Please enter the start and end time, e.g. 10:00 to 12:00.', 'Vui lòng chọn giờ làm việc.': 'Please choose your working hours.', 'Giờ bắt đầu buổi chiều phải sau giờ kết thúc buổi sáng.': 'The afternoon must start after the morning ends.',
+  'Không tìm thấy đơn.': 'Request not found.', 'Đơn này không tự hủy được nữa. Vui lòng liên hệ bộ phận nhân sự.': 'You can no longer cancel this request yourself. Please contact HR.', 'Vui lòng ghi lý do từ chối.': 'Please enter a reason for declining.', 'Bạn không có quyền duyệt đơn này.': 'You do not have permission to approve this request.',
+  'Đã lưu, nhưng email thông báo chưa gửi được. Vui lòng báo trực tiếp cho người liên quan.': 'Saved, but the notification email could not be sent. Please tell the people concerned directly.', 'Thực tập sinh không có Special day.': 'Interns do not have a Special day.', 'Bạn chưa đăng ký Special day. Vui lòng báo bộ phận nhân sự để ghi vào hồ sơ.': 'You have not registered a Special day. Please ask HR to add it to your profile.',
+  'Hồ sơ của bạn chưa có ngày nhận việc. Vui lòng báo bộ phận nhân sự.': 'Your profile has no start date. Please contact HR.'
+};
+/** {1} là phần được dịch tiếp, {=1} là phần giữ nguyên. */
+var MAU = [
+  [/^Văn phòng (.+)$/, '{=1} office'],
+  [/^(Buổi sáng|Buổi chiều|2 tiếng) \((.*)\)$/, '{1} ({=2})'],
+  [/^Ngày đăng ký nằm sau ngày làm việc cuối cùng của bạn \((.*)\)\.$/, 'The date is after your last working day ({=1}).'],
+  [/^"(.*)" tối đa (.*) ngày mỗi đơn\. Phần còn lại vui lòng gửi đơn loại khác\.$/, '"{1}" allows up to {1:2} day(s) per request. Please use another type for the rest.'],
+  [/^Loại đơn này cần gửi trước ít nhất (\d+) ngày\.$/, 'This request type must be sent at least {=1} day(s) in advance.'],
+  [/^Loại đơn này chỉ gửi bù được trong vòng (\d+) ngày\.$/, 'This request type can only be sent up to {=1} day(s) afterwards.'],
+  [/^Trùng thời gian với đơn (\S+) \((.*)\)\.$/, 'This overlaps with request {=1} ({2}).'],
+  [/^Bạn thử việc đến hết (\S+)\. Vui lòng gửi 2 đơn: .*$/, 'Your probation ends on {=1}. Please send 2 requests: one up to this date (counted as unpaid leave) and one from the day after.'],
+  [/^Bạn đã dùng hết phép năm (\d+)\. Vui lòng chọn Nghỉ không lương\.$/, 'You have used all your {=1} annual leave. Please choose Unpaid leave.'],
+  [/^Bạn còn (.*) ngày phép năm (\d+), đơn này cần (.*) ngày\. Phần thiếu vui lòng gửi đơn Nghỉ không lương\.$/, 'You have {1} day(s) of {=2} annual leave left and this request needs {3}. Please use Unpaid leave for the rest.'],
+  [/^Bạn đã đăng ký phép năm (\d+) bằng số phép dư của năm (\d+)\. .*$/, 'Your {=1} requests already use the days left from {=2}. Please cancel some {=1} requests, or choose Unpaid leave.'],
+  [/^"(.*)" không đăng ký theo 2 tiếng được\.$/, '"{1}" cannot be taken as 2 hours.'],
+  [/^Khoảng (\S+) có (.*) tiếng trong giờ làm, cần đúng 2 tiếng\.$/, '{=1} covers {2} working hour(s). It must be exactly 2 hours.'],
+  [/^Vui lòng chọn đủ giờ bắt đầu và kết thúc (.*), hoặc bỏ trống cả hai\.$/, 'Please enter both the start and end time for the {1}, or leave both blank.'],
+  [/^Giờ kết thúc (.*) phải sau giờ bắt đầu\.$/, 'The {1} end time must be after the start time.'],
+  [/^Tổng giờ vượt (.*) tiếng một ngày\. .*$/, 'The total is over {1} hours a day. Overtime must be registered separately.'],
+  [/^Đơn này đã được xử lý: (.*?)(?:, bởi (.*))?\.$/, 'This request has already been handled: {1} {=2}'],
+  [/^Special day của bạn là ngày (\S+) hằng năm, chỉ gửi đơn đúng ngày này được\.$/, 'Your Special day is {=1} every year. You can only request that date.'],
+  [/^Special day dành cho người làm đủ 1 năm\. Bạn tròn 1 năm vào (.*)\.$/, 'Special day is for people with 1 full year of service. You reach 1 year on {=1}.'],
+  [/^Special day (\S+) của bạn áp dụng từ năm (\d+)\.$/, 'Your Special day {=1} applies from {=2}.'],
+  [/^Special day năm (\d+) trùng cuối tuần hoặc ngày lễ .*$/, 'Your {=1} Special day falls on a weekend or holiday, so it cannot be taken or moved to another day.'],
+  [/^Bạn đã gửi đơn Special day năm (\d+)\.$/, 'You have already requested your {=1} Special day.']
+];
+/** Dịch để hiển thị. Không có trong từ điển (tên người, phòng ban, nội dung tự gõ) thì giữ nguyên. */
+function T(s) {
+  if (typeof s !== 'string' || !s || !laEn()) return s;
+  if (TU.hasOwnProperty(s)) return TU[s];
+  if (/^\d+,\d+$/.test(s)) return s.replace(',', '.');
+  for (var i = 0; i < MAU.length; i++) {
+    var m = s.match(MAU[i][0]);
+    if (m) return MAU[i][1].replace(/\{(=|1:)?(\d)\}/g, function (_, g, k) { return g === '=' ? m[k] || '' : T(m[k] || ''); }).trim();
+  }
+  return s.indexOf(' · ') > 0 ? s.split(' · ').map(T).join(' · ') : s;
+}
+/** Chữ có sẵn trong trang, không qua h(). */
+function tinhNN() { if (window.QT) return; document.documentElement.lang = C('vi', 'en'); $('hopHuy').textContent = T('Hủy'); $('hopDong').setAttribute('aria-label', T('Đóng')); $('dangTai').textContent = T('Đang tải…'); }
+function oNN() {
+  var b = h('div', { class: 'nn' }); b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Ngôn ngữ / Language');
+  [['vi', 'Tiếng Việt'], ['en', 'English']].forEach(function (x) { b.append(h('button', { type: 'button', lang: x[0], 'aria-pressed': String((x[0] === 'en') === laEn()), onclick: function () { doiNN(x[0]); } }, x[1])); });
+  return b;
+}
+function doiNN(v) {
+  if ((v === 'en') === laEn()) return;
+  kho('nn', v); EN = v === 'en'; tinhNN(); bao('');
+  if (D) return ve();
+  var a = $('email').value, m = $('mk').value; veVao(); $('email').value = a; $('mk').value = m;
+}
 /** Tạo phần tử; chữ luôn gán bằng textContent nên nội dung người dùng nhập không chạy thành mã. */
 function h(the, tt) {
   var e = document.createElement(the);
-  Object.keys(tt || {}).forEach(function (k) { if (k === 'class') e.className = tt[k]; else if (k === 'for') e.htmlFor = tt[k]; else if (k.indexOf('aria') === 0) e.setAttribute(k, tt[k]); else e[k] = tt[k]; });
-  [].slice.call(arguments, 2).forEach(function (c) { if (c !== null && c !== undefined && c !== false) e.append(c); });
+  Object.keys(tt || {}).forEach(function (k) { if (k === 'class') e.className = tt[k]; else if (k === 'for') e.htmlFor = tt[k]; else if (k.indexOf('aria') === 0) e.setAttribute(k, T(tt[k])); else e[k] = k === 'placeholder' ? T(tt[k]) : tt[k]; });
+  [].slice.call(arguments, 2).forEach(function (c) { if (c !== null && c !== undefined && c !== false) e.append(T(c)); });
   return e;
 }
 /** Nhớ trên trình duyệt: email, phiên đăng nhập và bản tạm trong ngày (luuTam). Không bao giờ lưu mật khẩu. */
@@ -117,14 +217,20 @@ function nho(v) {
 }
 function bao(m, loi) {
   var o = $('hop').open ? $('hopThan') : $('noiBao'), b = $('bao');
-  b.hidden = !m; b.textContent = m || ''; b.className = 'bao' + (loi ? ' loi' : ''); o.prepend(b);
+  b.hidden = !m; b.textContent = T(m || ''); b.className = 'bao' + (loi ? ' loi' : ''); o.prepend(b);
   if (m) b.scrollIntoView({ block: 'nearest' });
 }
-/** Giữ dữ liệu vừa tải để lần mở sau hiện ngay, rồi cập nhật ngầm. Chỉ dùng trong ngày và đúng phiên đăng nhập; đăng xuất là xóa.
+/** Giữ dữ liệu vừa tải để lần mở sau hiện ngay, rồi cập nhật ngầm. Chỉ dùng đúng phiên đăng nhập; đăng xuất là xóa. Trang nhân viên giữ 7 ngày trong cùng năm phép, trang quản trị chỉ trong ngày.
  *  Trang quản trị ('qt') chỉ giữ trong tab đang mở, đóng tab là mất, vì có hồ sơ cả công ty. */
 function noiTam(k) { return k === 'qt' || kho('giu') === '0' ? sessionStorage : localStorage; }
 function luuTam(k, d) { try { noiTam(k).setItem('fcvn_tam_' + k, JSON.stringify({ t: token.slice(-20), d: d })); } catch (e) {} }
-function docTam(k) { try { var x = JSON.parse(noiTam(k).getItem('fcvn_tam_' + k)); return x && x.t === token.slice(-20) && x.d.homNay === new Date(Date.now() + 252e5).toISOString().slice(0, 10) ? x.d : null; } catch (e) { return null; } }
+function docTam(k) {
+  try {
+    var x = JSON.parse(noiTam(k).getItem('fcvn_tam_' + k)), nay = new Date(Date.now() + 252e5).toISOString().slice(0, 10), cu = x.d.homNay, tuoi = (Date.parse(nay) - Date.parse(cu)) / 864e5;
+    if (x.t !== token.slice(-20) || !(cu === nay || k === 'nv' && tuoi > 0 && tuoi <= 7 && namPhep(cu) === namPhep(nay))) return null;
+    x.d.homNay = nay; return x.d;
+  } catch (e) { return null; }
+}
 function xoaTam() { ['nv', 'qt'].forEach(function (k) { try { localStorage.removeItem('fcvn_tam_' + k); sessionStorage.removeItem('fcvn_tam_' + k); } catch (e) {} }); }
 /** Cập nhật ngầm: không khóa nút. Máy chủ từ chối thì bỏ dữ liệu cũ và mở lại trang từ đầu. */
 function goiNgam(ten, ts, xong) {
@@ -133,10 +239,12 @@ function goiNgam(ten, ts, xong) {
     .withFailureHandler(function () { n.remove(); bao('Chưa cập nhật được, dữ liệu đang hiện có thể đã cũ. Vui lòng kiểm tra mạng và tải lại trang.', true); });
   may[ten].apply(may, ts);
 }
+var dangGoi = 0; // số lượt đang chờ máy chủ, để không tải lại trang giữa chừng
 function goi(ten, ts, xong) {
   var nut = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return !b.disabled; });
-  nut.forEach(function (b) { b.disabled = true; }); bao('');
-  var mo = function () { nut.forEach(function (b) { b.disabled = false; }); $('dangTai').hidden = true; };
+  nut.forEach(function (b) { b.disabled = true; }); bao(''); dangGoi++;
+  var n = $('dangTai').hidden && h('div', { class: 'moi', role: 'status' }, 'Đang xử lý…'); if (n) ($('hop').open ? $('hop') : document.body).append(n);
+  var mo = function () { dangGoi--; if (n) n.remove(); nut.forEach(function (b) { b.disabled = false; }); $('dangTai').hidden = true; };
   var may = google.script.run.withSuccessHandler(function (r) { mo(); if (r && r.ok) return xong(r.data); if (r && r.hetPhien) ra(); bao(r ? r.loi : 'Không nhận được phản hồi, vui lòng thử lại.', true); })
     .withFailureHandler(function () { mo(); if (!D) veVao(); bao('Không kết nối được. Vui lòng kiểm tra mạng và thử lại.', true); });
   may[ten].apply(may, ts);
@@ -144,8 +252,10 @@ function goi(ten, ts, xong) {
 function vn(n) { return n.split('-').reverse().join('/'); }
 /** Ngày đầu tiên được dùng phép: liền sau ngày hết thử việc. */
 function dungPhepTu(het) { return vn(new Date(Date.parse(het + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)); }
-function so(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
-function thu(n) { return ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][new Date(n + 'T00:00:00Z').getUTCDay()]; }
+function so(n) { return String(Math.round(n * 100) / 100).replace('.', C(',', '.')); }
+function soNgay(n) { return so(n) + C(' ngày', +n === 1 ? ' day' : ' days'); }
+function soTieng(n) { return so(n) + C(' tiếng', +n === 1 ? ' hour' : ' hours'); }
+function thu(n) { return C(['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'], ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])[new Date(n + 'T00:00:00Z').getUTCDay()]; }
 function tat(t) { var p = t.trim().split(/\s+/); return ((p.length > 1 ? p[p.length - 2][0] : '') + p[p.length - 1][0]).toUpperCase(); }
 function gt(p) { return ('0' + Math.floor(p / 60)).slice(-2) + ':' + ('0' + p % 60).slice(-2); }
 function pt(s) { return s.slice(0, 2) * 60 + +s.slice(3); }
@@ -156,8 +266,8 @@ function radio(ten, ds, chon, doi) { return ds.map(function (x) { return h('labe
 function lay(ten) { return document.querySelector('input[name=' + ten + ']:checked').value; }
 function o(nhan, el, sao) { el.required = !!sao; return h('div', {}, h('label', { for: el.id, class: sao ? 'sao' : '' }, nhan), el); }
 function chonDs(id, ds, gt0) { var s = h('select', { id: id }); ds.forEach(function (x) { s.append(h('option', { value: x[0] }, x[1])); }); if (gt0 !== undefined) s.value = gt0; return s; }
-function mo(ten, nut, than, gui) { bao(''); $('hopTen').textContent = ten; $('hopGui').textContent = nut; document.body.append($('bao')); $('hopThan').textContent = ''; than.forEach(function (x) { $('hopThan').append(x); }); hopGui = gui; $('hop').showModal(); }
-function ganHop() { $('logo').src = LOGO; $('hopDong').onclick = $('hopHuy').onclick = dong; $('hop').oncancel = function (e) { e.preventDefault(); dong(); }; $('fHop').onsubmit = function (e) { e.preventDefault(); hopGui(); }; }
+function mo(ten, nut, than, gui) { bao(''); $('hopTen').textContent = T(ten); $('hopGui').textContent = T(nut); document.body.append($('bao')); $('hopThan').textContent = ''; than.forEach(function (x) { $('hopThan').append(x); }); hopGui = gui; $('hop').showModal(); }
+function ganHop() { tinhNN(); $('logo').src = LOGO; $('hopDong').onclick = $('hopHuy').onclick = dong; $('hop').oncancel = function (e) { e.preventDefault(); dong(); }; $('fHop').onsubmit = function (e) { e.preventDefault(); hopGui(); }; }
 function dong() { $('noiBao').prepend($('bao')); $('bao').hidden = true; $('hop').close(); }
 
 
@@ -165,7 +275,7 @@ function an(d) { return h('p', { class: 'mo', style: 'margin-top:8px' }, d); }
 /** Ô giờ tự gõ: nhận 8h30, 830, 8:30 rồi đưa về 08:30. */
 function gioO(id, v, nhan, doi) {
   var e = h('input', { id: id, value: v || '', placeholder: 'vd 08:30', maxLength: 5, autocomplete: 'off', 'aria-label': nhan });
-  e.onchange = function () { var m = e.value.trim().match(/^(\d{1,2})(?:[:hH.]?(\d{2})?)$/); if (m && +m[1] < 24 && +(m[2] || 0) < 60) e.value = ('0' + m[1]).slice(-2) + ':' + (m[2] || '00'); e.setCustomValidity(!e.value || /^\d\d:\d\d$/.test(e.value) ? '' : 'Nhập giờ dạng 08:30'); doi(); };
+  e.onchange = function () { var m = e.value.trim().match(/^(\d{1,2})(?:[:hH.]?(\d{2})?)$/); if (m && +m[1] < 24 && +(m[2] || 0) < 60) e.value = ('0' + m[1]).slice(-2) + ':' + (m[2] || '00'); e.setCustomValidity(!e.value || /^\d\d:\d\d$/.test(e.value) ? '' : T('Nhập giờ dạng 08:30')); doi(); };
   return e;
 }
 function gioOk(v) { return /^\d\d:\d\d$/.test(v); }
@@ -176,12 +286,13 @@ var laAdmin = false; // vừa đăng nhập bằng tên admin: trang nhân viên
 function theVao() { for (var i = 0, a = arguments; i < a.length; i++) $('vao').append(a[i]); $('vao').hidden = false; }
 function mkO(id, nhan, moi) {
   var e = h('input', { id: id, type: 'password', autocomplete: moi ? 'new-password' : 'current-password', minLength: moi ? 8 : 0, maxLength: 100, required: true, autocapitalize: 'none', spellcheck: false });
-  var b = h('button', { type: 'button', 'aria-label': 'Hiện mật khẩu', onclick: function () { var an_ = e.type === 'text'; e.type = an_ ? 'password' : 'text'; b.textContent = ''; b.append(hinh(an_ ? 'mat' : 'matDong')); b.setAttribute('aria-label', an_ ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'); e.focus(); } }, hinh('mat'));
+  var b = h('button', { type: 'button', 'aria-label': 'Hiện mật khẩu', onclick: function () { var an_ = e.type === 'text'; e.type = an_ ? 'password' : 'text'; b.textContent = ''; b.append(hinh(an_ ? 'mat' : 'matDong')); b.setAttribute('aria-label', T(an_ ? 'Hiện mật khẩu' : 'Ẩn mật khẩu')); e.focus(); } }, hinh('mat'));
   return h('div', {}, h('label', { for: id, class: 'sao' }, nhan), h('div', { class: 'mk' }, e, b));
 }
 function veVao() {
   D = null; if ($('hop').open) $('hop').close(); $('ung').hidden = true; $('dangTai').hidden = true; $('vao').textContent = ''; tieuDeVao('Đăng nhập');
   var giu = h('input', { type: 'checkbox', id: 'giu', checked: kho('giu') !== '0' });
+  if (!window.QT) theVao(h('div', { style: 'text-align:right' }, oNN()));
   theVao(h('form', { onsubmit: function (e) { e.preventDefault(); var ad = $('email').value.trim().toLowerCase() === 'admin'; goi('dangNhapTai', [$('email').value, $('mk').value, ad || !!window.QT], function (r) { var t = r.token; laAdmin = ad; kho('admin', ad ? '1' : ''); kho('giu', giu.checked ? '1' : '0'); kho('email', giu.checked ? $('email').value.trim() : ''); token = t; nho(t); if (r.tai) nhan(r.tai); else vao(); }); } },
     o('Tên đăng nhập', h('input', { id: 'email', type: 'text', inputMode: 'email', autocapitalize: 'none', spellcheck: false, name: 'username', autocomplete: 'username', maxLength: 100, value: kho('email') }), 1), mkO('mk', 'Mật khẩu'),
     h('label', { class: 'chon', style: 'margin-top:14px' }, giu, 'Ghi nhớ đăng nhập trên máy này'), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Đăng nhập')), an('Tên đăng nhập là phần trước @ trong email công ty.'), an('Quên mật khẩu? Vui lòng liên hệ bộ phận nhân sự để được cấp lại.')));
@@ -220,7 +331,7 @@ function ra() { xoaTam(); token = ''; laAdmin = false; kho('admin', ''); nho('')
 <script>
 /** Link có ghi sẵn tab (từ email, hoặc nút Trang nhân viên) thì ở lại trang này, kể cả với admin. */
 var TAB = (/[?&]tab=(duyet|nha)\b/.exec(location.search) || ['', ''])[1], CO_TAB = !!TAB, LINK = 'index.html', xemHaiTuan = false;
-function tieuDeVao(t) { $('tieuDe').textContent = t; $('phuDe').textContent = 'Đăng ký nghỉ phép, làm việc tại nhà, công tác'; $('nav').hidden = $('avt').hidden = true; }
+function tieuDeVao(t) { dau(t, 'Đăng ký nghỉ phép, làm việc tại nhà, công tác'); $('nav').hidden = $('avt').hidden = true; }
 function vao() {
   var c = laAdmin || TAB === 'duyet' ? null : docTam('nv'); if (!c) return goi('taiDuLieu', [token], nhan);
   $('dangTai').hidden = true; D = c; ve();
@@ -242,7 +353,7 @@ function sangQuanTri() {
 function ve(d) {
   if (d) { D = d; luuTam('nv', Object.assign({}, d, { laNguoiDuyet: false, canDuyet: [] })); } // không giữ đơn của người khác trên máy
   var ds = [['nha', 'Trang chủ'], ['don', 'Đơn từ']];
-  if (D.laNguoiDuyet) ds.push(['duyet', 'Duyệt đơn' + (D.canDuyet.length ? ' (' + D.canDuyet.length + ')' : '')]);
+  if (D.laNguoiDuyet) ds.push(['duyet', T('Duyệt đơn') + (D.canDuyet.length ? ' (' + D.canDuyet.length + ')' : '')]);
   ds.push(['toi', 'Tôi']);
   if (!ds.some(function (x) { return x[0] === TAB; })) TAB = 'nha';
   $('navO').textContent = '';
@@ -250,14 +361,14 @@ function ve(d) {
   $('ung').hidden = $('nav').hidden = $('avt').hidden = false; $('vao').hidden = true; $('avt').textContent = tat(D.hoTen);
   $('trang').textContent = ''; TRANG[TAB]($('trang'));
 }
-function dau(t, p) { $('tieuDe').textContent = t; $('phuDe').textContent = p; }
+function dau(t, p) { $('tieuDe').textContent = T(t); $('phuDe').textContent = T(p); }
 function oTao() {
   if (D.chiQuanTri) return h('section', { class: 'the' }, h('p', {}, 'Đây là tài khoản quản trị, không tính phép năm và không gửi đơn.'));
   return h('div', { class: 'the o2' }, h('button', { class: 'o', onclick: function () { moDon(true); } }, h('span', {}, hinh('lich')), 'Xin nghỉ'), h('button', { class: 'o', onclick: function () { moDon(false); } }, h('span', {}, hinh('nha')), 'WFH / công tác'));
 }
 var TRANG = {
   nha: function (o) {
-    dau('Xin chào, ' + D.hoTen, thu(D.homNay) + ', ' + vn(D.homNay)); o.append(oTao(), thePhep());
+    dau(T('Xin chào, ') + D.hoTen, thu(D.homNay) + ', ' + vn(D.homNay)); o.append(oTao(), thePhep());
     var t = h('section', { class: 'the' }, h('div', { class: 'hang giua' }, h('h2', {}, 'Lịch nghỉ & WFH'), h('button', { class: 'lien', onclick: function () { xemHaiTuan = !xemHaiTuan; ve(); } }, xemHaiTuan ? '← Hôm nay' : 'Tuần này và tuần sau →')));
     var ngay = xemHaiTuan ? D.lich.map(function (x) { return x.ngay; }).filter(function (n, i, a) { return a.indexOf(n) === i; }) : [D.homNay];
     ngay.forEach(function (n) {
@@ -273,20 +384,20 @@ var TRANG = {
     dau('Đơn từ', 'Nghỉ phép, làm việc tại nhà, công tác'); o.append(oTao());
     var t = h('section', { class: 'the' }, h('h2', {}, 'Đơn của tôi'));
     D.cuaToi.forEach(function (x) {
-      var huy = x.huyDuoc && h('button', { class: 'lien', style: 'color:var(--do)', onclick: function () { if (huy.dataset.chac) return goi('huyDon', [token, x.ma], function (d) { ve(d); bao('Đã hủy đơn ' + x.ma + '.'); }); huy.dataset.chac = 1; huy.textContent = 'Bấm lần nữa để hủy'; } }, 'Hủy đơn');
-      t.append(h('div', { class: 'dong' }, h('div', { class: 'gi' }, h('b', {}, khoang(x)), h('div', { class: 'mo' }, x.loai + ' · ' + x.gio + ' · ' + tong(x) + ' · ' + x.ma), x.ghiChu && h('div', { class: 'mo' }, 'Ghi chú: ' + x.ghiChu), huy), h('div', { class: 'phai' }, h('span', { class: 'nh ' + mau(x.nhom) }, x.nhom), ' ', h('span', { class: 'nh ' + mauTT(x.trangThai) }, x.trangThai))));
+      var huy = x.huyDuoc && h('button', { class: 'lien', style: 'color:var(--do)', onclick: function () { if (huy.dataset.chac) return goi('huyDon', [token, x.ma], function (d) { ve(d); bao(C('Đã hủy đơn ' + x.ma + '.', 'Request ' + x.ma + ' has been cancelled.')); }); huy.dataset.chac = 1; huy.textContent = T('Bấm lần nữa để hủy'); } }, 'Hủy đơn');
+      t.append(h('div', { class: 'dong' }, h('div', { class: 'gi' }, h('b', {}, khoang(x)), h('div', { class: 'mo' }, x.loai + ' · ' + x.gio + ' · ' + tong(x) + ' · ' + x.ma), x.ghiChu && h('div', { class: 'mo' }, T('Ghi chú: ') + x.ghiChu), huy), h('div', { class: 'phai' }, h('span', { class: 'nh ' + mau(x.nhom) }, x.nhom), ' ', h('span', { class: 'nh ' + mauTT(x.trangThai) }, x.trangThai))));
     });
     if (!D.cuaToi.length) t.append(h('p', { class: 'mo' }, 'Bạn chưa có đơn nào.'));
     o.append(t);
   },
   duyet: function (o) {
-    dau('Duyệt đơn', D.canDuyet.length + ' đơn đang chờ bạn duyệt');
+    dau('Duyệt đơn', D.canDuyet.length + C(' đơn đang chờ bạn duyệt', D.canDuyet.length === 1 ? ' request waiting for you' : ' requests waiting for you'));
     if (!D.canDuyet.length) o.append(h('section', { class: 'the' }, h('p', { class: 'mo' }, 'Không có đơn nào chờ duyệt')));
     D.canDuyet.forEach(function (x) {
       var g = h('input', { id: 'g_' + x.ma, maxLength: 500 });
-      var gui = function (ok) { goi('quyetDinh', [token, x.ma, ok, g.value], function (r) { ve(r.tai); bao(r.canhBao || 'Đã ' + (ok ? 'duyệt' : 'từ chối') + ' đơn ' + x.ma + '.', !!r.canhBao); }); };
-      o.append(h('article', { class: 'the' }, h('div', { class: 'hang giua' }, h('h2', {}, x.hoTen), h('span', { class: 'nh ' + mau(x.nhom) }, x.nhom)), h('p', {}, x.loai), h('p', {}, khoang(x) + ' · ' + x.gio + ' · ' + tong(x)), x.lyDo && h('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px' }, 'Lý do: ' + x.lyDo), h('p', { class: 'mo' }, x.ma),
-        h('label', { for: g.id }, 'Ghi chú (bắt buộc khi từ chối)'), g, h('div', { class: 'nut' }, h('button', { class: 'b', onclick: function () { gui(true); } }, 'Duyệt'), h('button', { class: 'b do', onclick: function () { gui(false); } }, 'Từ chối'))));
+      var gui = function (ok) { goi('quyetDinh', [token, x.ma, ok, g.value], function (r) { ve(r.tai); bao(r.canhBao || C('Đã ' + (ok ? 'duyệt' : 'từ chối') + ' đơn ' + x.ma + '.', 'Request ' + x.ma + (ok ? ' approved.' : ' declined.')), !!r.canhBao); }); };
+      o.append(h('article', { class: 'the' }, h('div', { class: 'hang giua' }, h('h2', {}, x.hoTen), h('span', { class: 'nh ' + mau(x.nhom) }, x.nhom)), h('p', {}, x.loai), h('p', {}, khoang(x) + ' · ' + x.gio + ' · ' + tong(x)), x.lyDo && h('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px' }, T('Lý do: ') + x.lyDo), h('p', { class: 'mo' }, x.ma),
+        h('label', { for: g.id }, 'Ghi chú (bắt buộc khi từ chối)'), g, h('div', { class: 'nut' }, h('button', { class: 'b', onclick: function () { gui(true); } }, 'Duyệt'), h('button', { class: 'b do', onclick: function () { gui(false); } }, C('Từ chối', 'Decline')))));
     });
   },
   toi: function (o) {
@@ -294,9 +405,9 @@ var TRANG = {
     var s = D.specialDay || {}, p = D.phep.filter(function (x) { return x.nam >= D.namBatDau; })[0] || D.phep[0], tv = D.hetThuViec && D.hetThuViec >= D.homNay;
     var nut = function (t, f, lop) { return h('button', { class: 'b ' + (lop || 'p'), onclick: f }, t); };
     o.append(theHo('Công việc', [['Văn phòng', D.vanPhong], ['Phòng ban', D.tenPhong || D.team], ['Vị trí', D.chucDanh], ['Ngày vào', !D.chiQuanTri && D.ngayNhanViec && vn(D.ngayNhanViec)], ['Hết thử việc', tv && vn(D.hetThuViec)], ['Thâm niên', !D.chiQuanTri && D.ngayNhanViec && lamDuoc(D.ngayNhanViec, D.homNay)],
-      ['Special day', s.ngay && s.ngay + ' hằng năm' + (s.tu ? ' (từ ' + s.tu + ')' : '')], ['Ngày làm việc cuối', D.nghiViec && vn(D.nghiViec)], ['Email công ty', D.email]]));
-    if (!D.chiQuanTri) o.append(theHo('Phép năm ' + p.nam, [['Được dùng phép từ', tv && dungPhepTu(D.hetThuViec)], ['Phép năm ' + p.nam + (p.thamNien ? ' (có ' + p.thamNien + ' ngày thâm niên)' : ''), so(p.nay)], ['Phép năm ' + (p.nam - 1) + ' chuyển sang (đến 25/12/' + p.nam + ')', p.truoc > 0 && so(p.truoc)], ['Đã nghỉ', so(p.daDung)], ['Chờ duyệt', so(p.cho)], ['Còn lại', h('b', {}, so(p.con))]]));
-    o.append(theHo('', [['Trang quản trị', D.quyen >= 1 && LINK && h('a', { class: 'b', href: LINK + '?trang=quantri' }, 'Mở')], ['Đổi mật khẩu', nut('Đổi', moDoiMK)], ['Cách thêm icon vào điện thoại', LINK && !/\/exec$/.test(LINK) && h('a', { class: 'b p', href: LINK.replace(/index\.html$/, '') + 'huong-dan.html' }, 'Xem')], ['Đăng xuất', nut('Đăng xuất', function () { bao(''); ra(); }, 'do')]], true));
+      ['Special day', s.ngay && s.ngay + C(' hằng năm', ' every year') + (s.tu ? C(' (từ ', ' (since ') + s.tu + ')' : '')], ['Ngày làm việc cuối', D.nghiViec && vn(D.nghiViec)], ['Email công ty', D.email]]));
+    if (!D.chiQuanTri) o.append(theHo(C('Phép năm ' + p.nam, 'Annual leave ' + p.nam), [['Được dùng phép từ', tv && dungPhepTu(D.hetThuViec)], [C('Phép năm ' + p.nam + (p.thamNien ? ' (có ' + p.thamNien + ' ngày thâm niên)' : ''), p.nam + ' entitlement' + (p.thamNien ? ' (incl. ' + p.thamNien + ' for seniority)' : '')), so(p.nay)], [C('Phép năm ' + (p.nam - 1) + ' chuyển sang (đến 25/12/' + p.nam + ')', 'Carried over from ' + (p.nam - 1) + ' (until 25/12/' + p.nam + ')'), p.truoc > 0 && so(p.truoc)], ['Đã nghỉ', so(p.daDung)], ['Chờ duyệt', so(p.cho)], ['Còn lại', h('b', {}, so(p.con))]]));
+    o.append(theHo('', [['Ngôn ngữ', oNN()], ['Trang quản trị', D.quyen >= 1 && LINK && h('a', { class: 'b', href: LINK + '?trang=quantri' }, 'Mở')], ['Đổi mật khẩu', nut('Đổi', moDoiMK)], ['Cách thêm icon vào điện thoại', LINK && !/\/exec$/.test(LINK) && h('a', { class: 'b p', href: LINK.replace(/index\.html$/, '') + 'huong-dan.html' }, 'Xem')], ['Đăng xuất', nut('Đăng xuất', function () { bao(''); ra(); }, 'do')]], true));
   }
 };
 /** Thẻ gồm các dòng [tên, giá trị]; dòng không có dữ liệu thì bỏ qua. */
@@ -307,12 +418,12 @@ function theHo(ten, ds, dam) {
 }
 function lamDuoc(a, b) {
   var n = (b.slice(0, 4) - a.slice(0, 4)) * 12 + (b.slice(5, 7) - a.slice(5, 7)) - (b.slice(8) < a.slice(8) ? 1 : 0), y = Math.floor(n / 12), m = n % 12;
-  return b < a ? '' : n < 1 ? 'Dưới 1 tháng' : [y ? y + ' năm' : '', m ? m + ' tháng' : ''].filter(Boolean).join(' ');
+  return b < a ? '' : n < 1 ? C('Dưới 1 tháng', 'Under 1 month') : [y ? y + C(' năm', y > 1 ? ' years' : ' year') : '', m ? m + C(' tháng', m > 1 ? ' months' : ' month') : ''].filter(Boolean).join(' ');
 }
 /** Năm phép theo kỳ công: từ 26/12 tính vào năm sau. */
 function namPhep(n) { return +n.slice(0, 4) + (n.slice(5) >= '12-26' ? 1 : 0); }
 function khoang(x) { return x.tu === x.den ? thu(x.tu) + ', ' + vn(x.tu) : vn(x.tu) + ' – ' + vn(x.den); }
-function tong(x) { return x.nhom === 'Nghỉ' ? so(x.soNgay) + ' ngày' : so(x.soGio) + ' tiếng'; }
+function tong(x) { return x.nhom === 'Nghỉ' ? soNgay(x.soNgay) : soTieng(x.soGio); }
 
 
 /** Hai ô phép: năm trước chuyển sang và năm nay. Phép của một năm dùng được đến 25/12 năm sau, hoặc đến ngày làm việc cuối. */
@@ -321,21 +432,21 @@ function thePhep() {
   var p = D.phep.filter(function (x) { return x.nam >= D.namBatDau; })[0] || D.phep[0], tv = D.hetThuViec && D.hetThuViec >= D.homNay, ct = [], tu = (p.nam - 1) + '-12-26';
   var o = function (nam, con, chuaToi) {
     var han = (nam + 1) + '-12-25'; if (D.nghiViec && D.nghiViec < han) han = D.nghiViec;
-    return h('div', { class: 'oPhep' }, h('div', { class: 'nam' }, 'Phép ' + nam), h('div', { class: 'so' }, so(con), h('small', {}, ' ngày')), h('div', { class: 'han' }, 'Hạn dùng', h('b', {}, vn(han))), chuaToi && h('div', { class: 'han' }, 'Dùng từ', h('b', {}, vn(chuaToi))));
+    return h('div', { class: 'oPhep' }, h('div', { class: 'nam' }, C('Phép ' + nam, nam + ' leave')), h('div', { class: 'so' }, so(con), h('small', {}, C(' ngày', con === 1 ? ' day' : ' days'))), h('div', { class: 'han' }, 'Hạn dùng', h('b', {}, vn(han))), chuaToi && h('div', { class: 'han' }, 'Dùng từ', h('b', {}, vn(chuaToi))));
   };
-  if (tv) ct.push(h('b', {}, 'Đang thử việc, được dùng phép từ ' + dungPhepTu(D.hetThuViec)), 'Nghỉ trước ngày này tính là nghỉ không lương');
-  if (p.thamNien || p.nayCon !== p.nay) ct.push('Phép ' + p.nam + ' được hưởng ' + so(p.nay) + ' ngày' + (p.thamNien ? ', có ' + p.thamNien + ' ngày thâm niên' : ''));
-  if (p.ung > 0) ct.push('Trong đó đã ứng trước ' + so(p.ung) + ' ngày');
-  if (p.cho > 0) ct.push('Đang chờ duyệt ' + so(p.cho) + ' ngày, đã trừ ở trên');
+  if (tv) ct.push(h('b', {}, C('Đang thử việc, được dùng phép từ ', 'On probation, annual leave available from ') + dungPhepTu(D.hetThuViec)), 'Nghỉ trước ngày này tính là nghỉ không lương');
+  if (p.thamNien || p.nayCon !== p.nay) ct.push(C('Phép ' + p.nam + ' được hưởng ' + so(p.nay) + ' ngày' + (p.thamNien ? ', có ' + p.thamNien + ' ngày thâm niên' : ''), p.nam + ' entitlement: ' + soNgay(p.nay) + (p.thamNien ? ', including ' + p.thamNien + ' for seniority' : '')));
+  if (p.ung > 0) ct.push(C('Trong đó đã ứng trước ' + so(p.ung) + ' ngày', 'Taken in advance: ' + soNgay(p.ung)));
+  if (p.cho > 0) ct.push(C('Đang chờ duyệt ' + so(p.cho) + ' ngày, đã trừ ở trên', 'Pending: ' + soNgay(p.cho) + ', already deducted above'));
   var c = h('div', { class: 'ct' }); ct.forEach(function (x) { c.append(h('div', {}, x)); });
-  return h('section', { class: 'the' }, h('div', { class: 'hang giua' }, h('h2', {}, 'Phép năm còn lại'), h('span', { class: 'nh d' }, 'Tổng ' + so(p.con) + ' ngày')),
+  return h('section', { class: 'the' }, h('div', { class: 'hang giua' }, h('h2', {}, 'Phép năm còn lại'), h('span', { class: 'nh d' }, C('Tổng ', 'Total ') + soNgay(p.con))),
     h('div', { class: 'phep' }, o(p.nam - 1, p.truocCon), o(p.nam, p.nayCon, !tv && D.homNay < tu && tu)), ct.length > 0 && c);
 }
 function moDoiMK() { mo('Đổi mật khẩu', 'Lưu', [mkO('mCu', 'Mật khẩu hiện tại'), mkO('mMoi', 'Mật khẩu mới (từ 8 ký tự)', true)], function () { goi('doiMatKhau', [token, $('mCu').value, $('mMoi').value], function (t) { token = t; nho(t); dong(); bao('Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.'); }); }); }
 
 function moDon(nghi) {
   var ds = D.loai.filter(function (l) { return (l.nhom === 'Nghỉ') === nghi; }), s = D.gioSang, c = D.gioChieu, sd = D.specialDay || {}, kieu, k2, gb = [], phanGio, bat = [], g = [];
-  var loai = chonDs('dLoai', [['', '— Chọn —']].concat(ds.map(function (l) { return [l.ma, l.ten + (l.toiDa ? ' (tối đa ' + so(l.toiDa) + ' ngày)' : '')]; })));
+  var loai = chonDs('dLoai', [['', '— Chọn —']].concat(ds.map(function (l) { return [l.ma, T(l.ten) + (l.toiDa ? C(' (tối đa ', ' (max ') + soNgay(l.toiDa) + ')' : '')]; })));
   var tu = h('input', { id: 'dTu', type: 'date' }), den = h('input', { id: 'dDen', type: 'date' }), ly = h('textarea', { id: 'dLy', maxLength: 500 }), tinh = h('div', { class: 'tinh', 'aria-live': 'polite' });
   var chon = function () { return ds.filter(function (x) { return x.ma === loai.value; })[0] || {}; };
   var phepNam = function () { var y = tu.value ? namPhep(tu.value) : Math.max(namPhep(D.homNay), D.namBatDau || 0); return D.phep.filter(function (p) { return p.nam === y; })[0]; };
@@ -345,39 +456,39 @@ function moDon(nghi) {
   } else {
     var luoi = h('div', { class: 'buoi' }, h('span'), h('span', { class: 'mo' }, 'Bắt đầu'), h('span', { class: 'mo' }, 'Kết thúc'));
     [['Buổi sáng', s], ['Buổi chiều', c]].forEach(function (b, i) {
-      var x = h('input', { type: 'checkbox', checked: true, onchange: function () { a1.disabled = a2.disabled = !x.checked; cap(); } }), a1 = gioO('w' + i + 'a', gt(b[1][0]), 'Bắt đầu ' + b[0].toLowerCase(), cap), a2 = gioO('w' + i + 'b', gt(b[1][1]), 'Kết thúc ' + b[0].toLowerCase(), cap);
+      var x = h('input', { type: 'checkbox', checked: true, onchange: function () { a1.disabled = a2.disabled = !x.checked; cap(); } }), a1 = gioO('w' + i + 'a', gt(b[1][0]), C('Bắt đầu ' + b[0].toLowerCase(), T(b[0]) + ' start'), cap), a2 = gioO('w' + i + 'b', gt(b[1][1]), C('Kết thúc ' + b[0].toLowerCase(), T(b[0]) + ' end'), cap);
       bat.push(x); g.push(a1, a2); luoi.append(h('label', { class: 'bat' }, x, b[0]), a1, a2);
     });
     phanGio = h('div', {}, h('div', { class: 'nhan sao' }, 'Giờ làm việc mỗi ngày'), luoi, h('p', { class: 'mo', style: 'margin-top:6px' }, 'Chỉ làm nửa ngày thì bỏ chọn buổi còn lại.'));
   }
   function cap() {
-    var a = tu.value, b = den.value || a, mot = a === b, ky = a ? thu(a) + ' ' + vn(a) + (mot ? '' : ' đến ' + thu(b) + ' ' + vn(b)) + ': ' : '';
-    var noi = function (t, loi) { tinh.textContent = t; tinh.style.background = loi ? '#fef3f2' : ''; tinh.style.color = loi ? 'var(--do)' : ''; };
+    var a = tu.value, b = den.value || a, mot = a === b, ky = a ? thu(a) + ' ' + vn(a) + (mot ? '' : C(' đến ', ' to ') + thu(b) + ' ' + vn(b)) + ': ' : '';
+    var noi = function (t, loi) { tinh.textContent = T(t); tinh.style.background = loi ? '#fef3f2' : ''; tinh.style.color = loi ? 'var(--do)' : ''; };
     if (nghi) {
       var p = phepNam(), tv = !!D.hetThuViec && (a || D.homNay) <= D.hetThuViec, het = tv ? false : a ? p && p.con < 0.25 : D.phep.every(function (x) { return x.con < 0.25; });
-      ds.forEach(function (l, i) { if (l.truPhep) { var op = loai.options[i + 1]; op.disabled = !!het; op.textContent = l.ten + (tv ? ' (thử việc: tính là nghỉ không lương)' : het ? ' (đã hết, chọn Nghỉ không lương)' : p ? ' (còn ' + so(p.con) + ' ngày)' : ''); if (het && loai.value === l.ma) loai.value = ''; } });
-      ds.forEach(function (l, i) { if (l.ma === 'SD') { var op = loai.options[i + 1]; op.disabled = !sd.ke; op.textContent = l.ten + (sd.ke ? ' – ' + vn(sd.ke) : sd.ngay ? ' (chưa đủ điều kiện)' : ' (chưa đăng ký ngày)'); } });
+      ds.forEach(function (l, i) { if (l.truPhep) { var op = loai.options[i + 1]; op.disabled = !!het; op.textContent = T(l.ten) + (tv ? C(' (thử việc: tính là nghỉ không lương)', ' (probation: counted as unpaid)') : het ? C(' (đã hết, chọn Nghỉ không lương)', ' (none left, choose Unpaid leave)') : p ? C(' (còn ' + so(p.con) + ' ngày)', ' (' + soNgay(p.con) + ' left)') : ''); if (het && loai.value === l.ma) loai.value = ''; } });
+      ds.forEach(function (l, i) { if (l.ma === 'SD') { var op = loai.options[i + 1]; op.disabled = !sd.ke; op.textContent = T(l.ten) + (sd.ke ? ' – ' + vn(sd.ke) : sd.ngay ? C(' (chưa đủ điều kiện)', ' (not eligible yet)') : C(' (chưa đăng ký ngày)', ' (no date registered)')); } });
       var cu = kieu.value || 'CA_NGAY', lc = [['CA_NGAY', 'Cả ngày'], ['SANG', 'Buổi sáng (' + gt(s[0]) + '–' + gt(s[1]) + ')'], ['CHIEU', 'Buổi chiều (' + gt(c[0]) + '–' + gt(c[1]) + ')']]; if (chon().haiTieng) lc.push(['HAI_TIENG', '2 tiếng, tự chọn giờ (0,25 ngày)']);
       kieu.textContent = ''; lc.forEach(function (x) { kieu.append(h('option', { value: x[0] }, x[1])); }); kieu.value = cu; if (!kieu.value || !mot || chon().ma === 'SD') kieu.value = 'CA_NGAY'; kieu.disabled = !mot || chon().ma === 'SD';
       k2.hidden = kieu.value !== 'HAI_TIENG'; gb.forEach(function (e) { e.required = !k2.hidden; });
     } else g.forEach(function (e, i) { e.required = bat[i >> 1].checked; });
     if (!a) return noi('Chọn ngày để xem số ngày (đã trừ cuối tuần, ngày lễ).');
     if (b < a) return noi('Ngày kết thúc phải sau ngày bắt đầu.', 1);
-    if (nghi && chon().ma === 'SD') return a === sd.ke && mot ? noi(ky + '1 ngày, hưởng nguyên lương, không trừ phép năm.') : noi('Special day của bạn là ngày ' + sd.ngay + ', lần gần nhất nghỉ được là ' + vn(sd.ke) + '.', 1);
+    if (nghi && chon().ma === 'SD') return a === sd.ke && mot ? noi(ky + C('1 ngày, hưởng nguyên lương, không trừ phép năm.', '1 day, fully paid, not deducted from annual leave.')) : noi(C('Special day của bạn là ngày ' + sd.ngay + ', lần gần nhất nghỉ được là ' + vn(sd.ke) + '.', 'Your Special day is ' + sd.ngay + '. The next one you can take is ' + vn(sd.ke) + '.'), 1);
     var n = 0, d = new Date(a + 'T00:00:00Z'); for (var i = 0; i < 400; i++) { var x = d.toISOString().slice(0, 10); if (x > b) break; if (d.getUTCDay() % 6 && D.ngayLe.indexOf(x) < 0) n++; d.setUTCDate(d.getUTCDate() + 1); }
-    if (!n) return noi(ky + 'chỉ gồm cuối tuần hoặc ngày lễ.', 1);
+    if (!n) return noi(ky + C('chỉ gồm cuối tuần hoặc ngày lễ.', 'weekends or holidays only.'), 1);
     if (nghi) {
-      var can = n * ({ CA_NGAY: 1, HAI_TIENG: .25 }[kieu.value] || .5), t = ky + so(can) + ' ngày nghỉ.';
-      if (chon().truPhep && tv) return b > D.hetThuViec ? noi('Bạn thử việc đến hết ' + vn(D.hetThuViec) + '. Vui lòng gửi 2 đơn, tách ở ngày này.', 1) : noi(t + ' Bạn đang thử việc nên đơn này tính là nghỉ không lương. Được dùng phép từ ' + dungPhepTu(D.hetThuViec) + '.');
-      if (chon().truPhep && p && namPhep(a) === namPhep(b)) { if (can > p.con) return noi(t + ' Bạn chỉ còn ' + so(p.con) + ' ngày phép năm ' + p.nam + '.', 1); t += ' Phép năm ' + p.nam + ' còn ' + so(p.con) + ' ngày, sau đơn này còn ' + so(p.con - can) + ' ngày.'; }
+      var can = n * ({ CA_NGAY: 1, HAI_TIENG: .25 }[kieu.value] || .5), t = ky + C(so(can) + ' ngày nghỉ.', soNgay(can) + ' of leave.');
+      if (chon().truPhep && tv) return b > D.hetThuViec ? noi(C('Bạn thử việc đến hết ' + vn(D.hetThuViec) + '. Vui lòng gửi 2 đơn, tách ở ngày này.', 'Your probation ends on ' + vn(D.hetThuViec) + '. Please send 2 requests, split at this date.'), 1) : noi(t + C(' Bạn đang thử việc nên đơn này tính là nghỉ không lương. Được dùng phép từ ', ' You are on probation, so this counts as unpaid leave. Annual leave is available from ') + dungPhepTu(D.hetThuViec) + '.');
+      if (chon().truPhep && p && namPhep(a) === namPhep(b)) { if (can > p.con) return noi(t + C(' Bạn chỉ còn ' + so(p.con) + ' ngày phép năm ' + p.nam + '.', ' You only have ' + soNgay(p.con) + ' of ' + p.nam + ' annual leave left.'), 1); t += C(' Phép năm ' + p.nam + ' còn ' + so(p.con) + ' ngày, sau đơn này còn ' + so(p.con - can) + ' ngày.', ' ' + p.nam + ' annual leave: ' + soNgay(p.con) + ' now, ' + soNgay(p.con - can) + ' after this request.'); }
       return noi(t);
     }
     var q = 0; [0, 1].forEach(function (i) { var u = g[i * 2].value, v = g[i * 2 + 1].value; if (bat[i].checked && gioOk(u) && gioOk(v)) q += Math.max(0, pt(v) - pt(u)); });
-    noi(ky + n + ' ngày, ' + so(q / 60) + ' tiếng mỗi ngày' + (n > 1 ? ', tổng ' + so(n * q / 60) + ' tiếng.' : '.'));
+    noi(ky + soNgay(n) + ', ' + soTieng(q / 60) + C(' mỗi ngày', ' a day') + (n > 1 ? C(', tổng ', ', total ') + soTieng(n * q / 60) : '') + '.');
   }
   loai.onchange = function () { if (nghi && chon().ma === 'SD' && sd.ke) { tu.value = sd.ke; den.value = ''; } cap(); }; tu.onchange = den.onchange = cap; if (nghi) kieu.onchange = cap; cap();
   mo(nghi ? 'Đơn xin nghỉ phép' : 'Đăng ký làm việc tại nhà / công tác', 'Gửi đơn', [o(nghi ? 'Loại phép' : 'Hình thức', loai, 1), h('div', { class: 'o2 xep' }, o('Từ ngày', tu, 1), o('Đến ngày (trống = 1 ngày)', den)), phanGio, o(nghi ? 'Lý do' : 'Nội dung công việc / lý do', ly, !nghi), tinh], function () {
-    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), lyDo: ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || 'Đã gửi đơn ' + r.maMoi + '. Bạn sẽ nhận email khi có kết quả.', !!r.canhBao); });
+    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), lyDo: ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || C('Đã gửi đơn ' + r.maMoi + '. Bạn sẽ nhận email khi có kết quả.', 'Request ' + r.maMoi + ' sent. You will get an email once it is decided.'), !!r.canhBao); });
   });
 }
 ganHop(); TAB = TAB || 'nha'; token = nho(); if (window.DANG_CHUYEN) $('dangTai').hidden = false; else if (token && kho('admin') && !CO_TAB && LINK) { $('dangTai').hidden = true; sangQuanTri(); } else if (token) vao(); else veVao();

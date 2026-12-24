@@ -22,15 +22,23 @@
 <main>
   <img src="icon-192.png" alt=""><h1>FCVN Connect</h1>
   <a id="mo">Mở ứng dụng</a>
-  <section id="ip"><h2>Thêm vào màn hình chính (iPhone)</h2><ol><li>Bấm Mở ứng dụng, dùng trình duyệt Safari</li><li>Bấm nút ≡ cạnh địa chỉ web, chọn Chia sẻ. iPhone cũ: bấm thẳng nút Chia sẻ</li><li>Kéo xuống, chọn “Thêm vào Màn hình chính” rồi bấm Thêm. Không thấy thì bấm Xem thêm</li></ol></section>
-  <section id="an"><h2>Thêm vào màn hình chính (Android)</h2><ol><li>Bấm Mở ứng dụng, dùng trình duyệt Chrome</li><li>Bấm nút ba chấm</li><li>Chọn “Thêm vào màn hình chính”</li></ol></section>
+  <div id="vi">
+  <section class="ip"><h2>Thêm vào màn hình chính (iPhone)</h2><ol><li>Bấm Mở ứng dụng, dùng trình duyệt Safari</li><li>Bấm nút ≡ cạnh địa chỉ web, chọn Chia sẻ. iPhone cũ: bấm thẳng nút Chia sẻ</li><li>Kéo xuống, chọn “Thêm vào Màn hình chính” rồi bấm Thêm. Không thấy thì bấm Xem thêm</li></ol></section>
+  <section class="an"><h2>Thêm vào màn hình chính (Android)</h2><ol><li>Bấm Mở ứng dụng, dùng trình duyệt Chrome</li><li>Bấm nút ba chấm</li><li>Chọn “Thêm vào màn hình chính”</li></ol></section>
+  </div>
+  <div id="en" lang="en" hidden>
+  <section class="ip"><h2>Add to Home Screen (iPhone)</h2><ol><li>Tap Open the app, using Safari</li><li>Tap ≡ next to the web address and choose Share. Older iPhones: tap Share directly</li><li>Scroll down, choose “Add to Home Screen”, then tap Add. If you do not see it, tap View More</li></ol></section>
+  <section class="an"><h2>Add to Home Screen (Android)</h2><ol><li>Tap Open the app, using Chrome</li><li>Tap the three-dot button</li><li>Choose “Add to Home screen”</li></ol></section>
+  </div>
 </main>
 <script>
 var LINK = 'index.html';
 document.getElementById('mo').href = LINK || '#';
 var ua = navigator.userAgent;
-if (/iPhone|iPad/.test(ua)) document.getElementById('an').hidden = true;
-if (/Android/.test(ua)) document.getElementById('ip').hidden = true;
+function an(lop) { document.querySelectorAll('.' + lop).forEach(function (x) { x.hidden = true; }); }
+if (/iPhone|iPad/.test(ua)) an('an');
+if (/Android/.test(ua)) an('ip');
+try { if (localStorage.getItem('fcvn_nn') === 'en') { document.documentElement.lang = 'en'; document.getElementById('vi').hidden = true; document.getElementById('en').hidden = false; document.getElementById('mo').textContent = 'Open the app'; } } catch (e) {}
 // Mở từ icon trên màn hình chính thì vào thẳng ứng dụng
 if (LINK && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) location.replace(LINK);
 </script>
