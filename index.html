@@ -436,7 +436,7 @@ function radio(ten, ds, chon, doi) { return ds.map(function (x) { return h('labe
 function lay(ten) { return document.querySelector('input[name=' + ten + ']:checked').value; }
 function o(nhan, el, sao) { el.required = !!sao; return h('div', {}, h('label', { for: el.id, class: sao ? 'sao' : '' }, nhan), el); }
 function chonDs(id, ds, gt0) { var s = h('select', { id: id }); ds.forEach(function (x) { s.append(h('option', { value: x[0] }, x[1])); }); if (gt0 !== undefined) s.value = gt0; return s; }
-function mo(ten, nut, than, gui) { bao(''); $('hopTen').textContent = T(ten); $('hopGui').textContent = T(nut); document.body.append($('bao')); $('hopThan').textContent = ''; than.forEach(function (x) { $('hopThan').append(x); }); hopGui = gui; $('hop').showModal(); }
+function mo(ten, nut, than, gui) { bao(''); $('hopTen').textContent = T(ten); $('hopGui').textContent = T(nut); document.body.append($('bao')); $('hopThan').textContent = ''; $('hopHuy').hidden = false; than.forEach(function (x) { $('hopThan').append(x); }); hopGui = gui; $('hop').showModal(); }
 function ganHop() { tinhNN(); $('logo').src = LOGO; $('hopDong').onclick = $('hopHuy').onclick = dong; $('hop').oncancel = function (e) { e.preventDefault(); dong(); }; $('fHop').onsubmit = function (e) { e.preventDefault(); hopGui(); }; }
 function dong() { $('noiBao').prepend($('bao')); $('bao').hidden = true; $('hop').close(); }
 

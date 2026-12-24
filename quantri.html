@@ -435,7 +435,7 @@ function radio(ten, ds, chon, doi) { return ds.map(function (x) { return h('labe
 function lay(ten) { return document.querySelector('input[name=' + ten + ']:checked').value; }
 function o(nhan, el, sao) { el.required = !!sao; return h('div', {}, h('label', { for: el.id, class: sao ? 'sao' : '' }, nhan), el); }
 function chonDs(id, ds, gt0) { var s = h('select', { id: id }); ds.forEach(function (x) { s.append(h('option', { value: x[0] }, x[1])); }); if (gt0 !== undefined) s.value = gt0; return s; }
-function mo(ten, nut, than, gui) { bao(''); $('hopTen').textContent = T(ten); $('hopGui').textContent = T(nut); document.body.append($('bao')); $('hopThan').textContent = ''; than.forEach(function (x) { $('hopThan').append(x); }); hopGui = gui; $('hop').showModal(); }
+function mo(ten, nut, than, gui) { bao(''); $('hopTen').textContent = T(ten); $('hopGui').textContent = T(nut); document.body.append($('bao')); $('hopThan').textContent = ''; $('hopHuy').hidden = false; than.forEach(function (x) { $('hopThan').append(x); }); hopGui = gui; $('hop').showModal(); }
 function ganHop() { tinhNN(); $('logo').src = LOGO; $('hopDong').onclick = $('hopHuy').onclick = dong; $('hop').oncancel = function (e) { e.preventDefault(); dong(); }; $('fHop').onsubmit = function (e) { e.preventDefault(); hopGui(); }; }
 function dong() { $('noiBao').prepend($('bao')); $('bao').hidden = true; $('hop').close(); }
 
@@ -727,18 +727,28 @@ function oNhap(goiY) {
 }
 function moNhap() {
   var a = D.namBatDau - 1, b = D.namBatDau, n = oNhap('Họ tên\tEmail\tĐịa điểm\tPhòng ban\tNgày nhận việc\tPhép ' + a + ' còn');
-  mo('Nhập nhân viên từ Excel', 'Nhập', [h('div', { class: 'nut' }, h('button', { type: 'button', class: 'b p', onclick: function () { mauNV(); } }, 'Tải file mẫu'), h('button', { type: 'button', class: 'b p', onclick: function () { mauNV(1); } }, 'Tải danh sách hiện có để điền thêm')), an('Tên cột nhận được: Mã NV, Họ tên, Email, Địa điểm, Phòng ban (hoặc Team), Chức danh, Ngày nhận việc, Ngày hết thử việc, Ngày nghỉ việc, Phép ' + a + ' còn, Special day, Special day từ năm. Phép ' + b + ' phần mềm tự tính. Chỉ Email là bắt buộc. Người đã có thì cập nhật, người chưa có thì thêm mới; ô trống không làm mất dữ liệu cũ. Dòng nào thiếu hoặc sai thì phần mềm nhập những người khác trước, rồi hiện dòng đó để sửa.')].concat(n.el), function () { guiNhap(docCsv(n.v.value)); });
+  mo('Nhập nhân viên từ Excel', 'Nhập', [h('div', { class: 'nut' }, h('button', { type: 'button', class: 'b p', onclick: function () { mauNV(); } }, 'Tải file mẫu'), h('button', { type: 'button', class: 'b p', onclick: function () { mauNV(1); } }, 'Tải danh sách hiện có để điền thêm')), an('Tên cột nhận được: Mã NV, Họ tên, Email, Địa điểm, Phòng ban (hoặc Team), Chức danh, Ngày nhận việc, Ngày hết thử việc, Ngày nghỉ việc, Phép ' + a + ' còn, Special day, Special day từ năm. Phép ' + b + ' phần mềm tự tính. Chỉ Email là bắt buộc. Người đã có thì cập nhật, người chưa có thì thêm mới; ô trống không làm mất dữ liệu cũ. Phần mềm tự so với hồ sơ hiện có, chỉ ghi chỗ khác rồi liệt kê ra. Muốn sửa riêng một thông tin, ví dụ chức danh, thì file chỉ cần cột Email và cột đó. Dòng nào thiếu hoặc sai thì phần mềm nhập những người khác trước, rồi hiện dòng đó để sửa.')].concat(n.el), function () { guiNhap(docCsv(n.v.value)); });
 }
 /** Người đạt thì nhập ngay, người lỗi thì mở bảng sửa. cu: các dòng lỗi của lần trước, để giữ số dòng trong file. */
 function guiNhap(bang_, cu) {
   var b = D.namBatDau;
   goi('nhapNhanVien', [token, bang_, true], function (r) {
-    var hong = r.hong || [], t = !r.them && !r.sua && hong.length ? 'Chưa nhập được ai.' : ('Đã thêm ' + r.them + ', cập nhật ' + r.sua + ' nhân viên.' + (r.them ? ' Tài khoản đã tạo, vào mục Tài khoản để gửi.' : '') + (r.teamMoi.length ? ' Phòng ban mới cần chọn người duyệt: ' + r.teamMoi.join(', ') + '.' : '') + (r.lech && r.lech.length ? ' Phép ' + b + ' thấp hơn số tính được, phần chênh ghi là đã dùng: ' + r.lech.join(', ') + '.' : ''));
+    var hong = r.hong || [], doi = r.doi || [], t = !r.them && !r.sua && !r.khongDoi && hong.length ? 'Chưa nhập được ai.' : ('Đã thêm ' + r.them + ', cập nhật ' + r.sua + ' nhân viên.' + (r.khongDoi ? ' ' + r.khongDoi + ' người không có gì thay đổi.' : '') + (r.them ? ' Tài khoản đã tạo, vào mục Tài khoản để gửi.' : '') + (r.teamMoi.length ? ' Phòng ban mới cần chọn người duyệt: ' + r.teamMoi.join(', ') + '.' : '') + (r.lech && r.lech.length ? ' Phép ' + b + ' thấp hơn số tính được, phần chênh ghi là đã dùng: ' + r.lech.join(', ') + '.' : ''));
     if (cu) hong.forEach(function (x) { x.dong = cu[x.dong - 2].dong; });
-    dong(); ve(r.tai); if (hong.length) moSuaNhap(hong, r.cot, t); else bao(t);
+    dong(); ve(r.tai); if (hong.length) moSuaNhap(hong, r.cot, t, doi); else if (doi.length) { mo('Thông tin đã thay đổi', 'Đóng', [h('div', { class: 'bao', style: 'margin-top:14px' }, t), dsDoi(doi)], dong); $('hopHuy').hidden = true; } else bao(t);
   });
 }
-function moSuaNhap(hong, cot, tomTat) {
+/** Liệt kê ai đổi thông tin gì, cũ → mới. */
+function dsDoi(doi) {
+  var e = h('div', { class: 'dsDoi' });
+  doi.forEach(function (x) {
+    e.append(h('div', { style: 'padding:10px 0;border-bottom:1px solid #e4e9e6;overflow-wrap:anywhere' }, h('b', {}, x.ten), h('span', { class: 'mo' }, ' · ' + x.email)));
+    x.ds.forEach(function (y) { e.lastChild.append(h('div', {}, y[0] + ': ', h('span', { class: 'mo' }, y[1] || '(trống)'), ' → ', h('b', {}, y[2] || '(trống)'))); });
+    if (x.luuY) e.lastChild.append(h('div', { style: 'color:var(--do)' }, x.luuY));
+  });
+  return e;
+}
+function moSuaNhap(hong, cot, tomTat, doi) {
   var ks = Object.keys(cot), GY = { Email: 'ten@congty.vn', Ngay_nhan_viec: 'dd/mm/yyyy', Het_thu_viec: 'dd/mm/yyyy', Ngay_nghi_viec: 'dd/mm/yyyy', Special_day: 'vd 29/04', Special_day_tu: 'vd 2025', Nguoi_nuoc_ngoai: 'Có hoặc Không' }, dem = h('b');
   var tenDong = function (x) { return x.ten || 'Chưa có tên'; }, veDem = function () { dem.textContent = 'Còn ' + hong.length + ' người cần sửa'; };
   var the = hong.map(function (x) {
@@ -755,7 +765,7 @@ function moSuaNhap(hong, cot, tomTat) {
     return e;
   });
   veDem();
-  mo('Sửa những người chưa nhập được', 'Nhập những người này', [h('div', { class: 'bao', style: 'margin-top:14px' }, tomTat), h('p', {}, dem, '. Điền hoặc sửa ngay ở đây rồi bấm Nhập. Ai chưa có thông tin thì bấm Bỏ qua; đóng bảng này là bỏ qua tất cả.')].concat(the), function () {
+  mo('Sửa những người chưa nhập được', 'Nhập những người này', [h('div', { class: 'bao', style: 'margin-top:14px' }, tomTat), h('p', {}, dem, '. Điền hoặc sửa ngay ở đây rồi bấm Nhập. Ai chưa có thông tin thì bấm Bỏ qua; đóng bảng này là bỏ qua tất cả.')].concat(the, doi && doi.length ? [h('h3', {}, 'Đã cập nhật ' + doi.length + ' người'), dsDoi(doi)] : []), function () {
     // Gõ nhầm email của người khác thì sẽ ghi đè hồ sơ người đó, nên chặn khi khác tên
     var nham = hong.map(function (x) { var m = x.nhap.Email.value.trim().toLowerCase(), n = m !== (x.o.Email || '').toLowerCase() && D.nv.filter(function (y) { return y.email === m; })[0]; return n && boDau(n.hoTen) !== boDau(x.nhap.Ho_ten.value) ? tenDong(x) + ': email ' + m + ' đang là của ' + n.hoTen + '.' : ''; }).filter(String);
     if (nham.length) return bao(nham.join(' '), true);
