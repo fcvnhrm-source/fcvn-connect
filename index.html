@@ -117,6 +117,8 @@ function goi(ten, ts, xong) {
   may[ten].apply(may, ts);
 }
 function vn(n) { return n.split('-').reverse().join('/'); }
+/** Ngày đầu tiên được dùng phép: liền sau ngày hết thử việc. */
+function dungPhepTu(het) { return vn(new Date(Date.parse(het + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)); }
 function so(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
 function thu(n) { return ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][new Date(n + 'T00:00:00Z').getUTCDay()]; }
 function tat(t) { var p = t.trim().split(/\s+/); return ((p.length > 1 ? p[p.length - 2][0] : '') + p[p.length - 1][0]).toUpperCase(); }
@@ -256,7 +258,7 @@ function tong(x) { return x.nhom === 'Nghỉ' ? so(x.soNgay) + ' ngày' : so(x.s
 function thePhep() {
   var p = D.phep.filter(function (x) { return x.nam >= D.namBatDau; })[0] || D.phep[0], ct = [];
   if (p.truoc > 0) ct.push('Phép năm ' + (p.nam - 1) + ' còn ' + so(p.truocCon) + ' ngày, dùng đến hết 25/12/' + p.nam);
-  if (D.hetThuViec && D.hetThuViec >= D.homNay) ct.push('Thử việc đến ' + vn(D.hetThuViec) + ', nghỉ trong thời gian này tính là không lương');
+  if (D.hetThuViec && D.hetThuViec >= D.homNay) ct.unshift(h('b', {}, 'Đang thử việc, được dùng phép từ ' + dungPhepTu(D.hetThuViec)), 'Nghỉ trước ngày này tính là nghỉ không lương');
   ct.push('Phép năm ' + p.nam + ' còn ' + so(p.nayCon) + '/' + so(p.nay) + ' ngày' + (p.thamNien ? ' (có ' + p.thamNien + ' ngày thâm niên)' : ''));
   if (p.ung > 0) ct.push('Trong đó đã ứng trước ' + so(p.ung) + ' ngày');
   if (p.cho > 0) ct.push('Đang chờ duyệt ' + so(p.cho) + ' ngày, đã trừ ở trên');
@@ -298,7 +300,7 @@ function moDon(nghi) {
     if (!n) return noi(ky + 'chỉ gồm cuối tuần hoặc ngày lễ.', 1);
     if (nghi) {
       var can = n * ({ CA_NGAY: 1, HAI_TIENG: .25 }[kieu.value] || .5), t = ky + so(can) + ' ngày nghỉ.';
-      if (chon().truPhep && tv) return b > D.hetThuViec ? noi('Bạn thử việc đến hết ' + vn(D.hetThuViec) + '. Vui lòng gửi 2 đơn, tách ở ngày này.', 1) : noi(t + ' Bạn đang thử việc nên đơn này tính là nghỉ không lương.');
+      if (chon().truPhep && tv) return b > D.hetThuViec ? noi('Bạn thử việc đến hết ' + vn(D.hetThuViec) + '. Vui lòng gửi 2 đơn, tách ở ngày này.', 1) : noi(t + ' Bạn đang thử việc nên đơn này tính là nghỉ không lương. Được dùng phép từ ' + dungPhepTu(D.hetThuViec) + '.');
       if (chon().truPhep && p && namPhep(a) === namPhep(b)) { if (can > p.con) return noi(t + ' Bạn chỉ còn ' + so(p.con) + ' ngày phép năm ' + p.nam + '.', 1); t += ' Phép năm ' + p.nam + ' còn ' + so(p.con) + ' ngày, sau đơn này còn ' + so(p.con - can) + ' ngày.'; }
       return noi(t);
     }
