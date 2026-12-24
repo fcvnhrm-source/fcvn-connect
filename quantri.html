@@ -259,6 +259,8 @@ function phepCon(x, i) { var p = x.phep, v = p.nam === D.namPhep ? [p.truocCon, 
 function dsTeam(dau_) { return [['', dau_]].concat(D.team.map(function (t) { return [t.ten, t.ten]; })); }
 /** Nhân viên thật, không gồm tài khoản chỉ để quản trị. */
 function nhanSu() { return D.nv.filter(function (n) { return !n.chiQuanTri; }); }
+// Bảng phép năm không gồm người đang thử việc; hết thử việc thì tự hiện.
+function dsPhep() { return nhanSu().filter(function (n) { return n.nhomNV !== 'TV'; }); }
 function ten(e) { var n = D.nv.filter(function (x) { return x.email === e; })[0]; return n ? n.hoTen : e; }
 function nguoi(x) { return h('div', {}, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.email)); }
 /** Phòng ban và văn phòng của một nhân viên. */
@@ -297,8 +299,8 @@ var TRANG = {
   nghi: function (o_) { trangDon(o_, true); }, wfh: function (o_) { trangDon(o_, false); },
   phep: function (o_) {
     var nam = D.namPhep, L, ds; tren(o_, 'Phép năm ' + nam, nutB('Tải bảng phép', function () { csvPhep(ds); }, 1));
-    var k = h('div'), v = function () { L = LOC.phep; ds = nhanSu().filter(function (x) { return khop(x, L) && (L.tt === 'all' || x.daNghi === (L.tt === 'nghi')); }); k.textContent = ''; k.append(bang([['Họ tên', function (x) { return h('div', {}, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.nghiViec ? 'Nghỉ việc ' + vn(x.nghiViec) : x.team), !x.nghiViec && x.hetThuViec >= D.homNay && h('div', { class: 'mo' }, 'Thử việc, dùng phép từ ' + dungPhepTu(x.hetThuViec))); }], ['Thâm niên', function (x) { return x.phep.thamNien ? '+' + x.phep.thamNien : '–'; }, 'r'], ['Số tháng', function (x) { return x.phep.thang; }, 'r'], ['Phép ' + (nam - 1) + ' còn', function (x) { return phepCon(x, 0); }, 'r'], ['Phép ' + nam + ' được', function (x) { return so(x.phep.nay); }, 'r'], ['Đã dùng', function (x) { return so(x.phep.daDung); }, 'r'], ['Chờ duyệt', function (x) { return so(x.phep.cho); }, 'r'], ['Ứng trước', function (x) { return so(x.phep.ung); }, 'r'], ['Phép ' + nam + ' còn', function (x) { return phepCon(x, 1); }, 'r'], ['Tổng còn', function (x) { return h('b', { class: x.phep.con < 0 ? 'cam' : '' }, so(x.phep.con)); }, 'r']], ds, 'Không có nhân viên phù hợp.')); };
-    o_.append(h('section', { class: 'the' }, loc('phep', [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k, an('Năm phép ' + nam + ' tính từ 26/12/' + (nam - 1) + ' đến 25/12/' + nam + '; phép năm trước tự hết sau ngày này. Người nghỉ việc được tính theo số tháng làm đến ngày làm việc cuối; số âm là đã ứng quá.'))); v();
+    var k = h('div'), v = function () { L = LOC.phep; ds = dsPhep().filter(function (x) { return khop(x, L) && (L.tt === 'all' || x.daNghi === (L.tt === 'nghi')); }); k.textContent = ''; k.append(bang([['Họ tên', function (x) { return h('div', {}, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.nghiViec ? 'Nghỉ việc ' + vn(x.nghiViec) : x.team)); }], ['Thâm niên', function (x) { return x.phep.thamNien ? '+' + x.phep.thamNien : '–'; }, 'r'], ['Số tháng', function (x) { return x.phep.thang; }, 'r'], ['Phép ' + (nam - 1) + ' còn', function (x) { return phepCon(x, 0); }, 'r'], ['Phép ' + nam + ' được', function (x) { return so(x.phep.nay); }, 'r'], ['Đã dùng', function (x) { return so(x.phep.daDung); }, 'r'], ['Chờ duyệt', function (x) { return so(x.phep.cho); }, 'r'], ['Ứng trước', function (x) { return so(x.phep.ung); }, 'r'], ['Phép ' + nam + ' còn', function (x) { return phepCon(x, 1); }, 'r'], ['Tổng còn', function (x) { return h('b', { class: x.phep.con < 0 ? 'cam' : '' }, so(x.phep.con)); }, 'r']], ds, 'Không có nhân viên phù hợp.')); };
+    o_.append(h('section', { class: 'the' }, loc('phep', [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k, an('Năm phép ' + nam + ' tính từ 26/12/' + (nam - 1) + ' đến 25/12/' + nam + '; phép năm trước tự hết sau ngày này. Người nghỉ việc được tính theo số tháng làm đến ngày làm việc cuối; số âm là đã ứng quá. Người đang thử việc không có trong bảng, hết thử việc sẽ tự hiện.'))); v();
   },
   team: function (o_) {
     var L = LOC.team = LOC.team || { tim: '', chon: {} }, k = h('div'), dangLam = function (t) { return nhanSu().filter(function (n) { return n.team === t.ten && !n.daNghi; }).length; };
@@ -345,7 +347,7 @@ var TRANG = {
   },
   xuat: function (o_) {
     tren(o_, 'Xuất dữ liệu'); var t = h('section', { class: 'the' }, h('h2', { style: 'margin-bottom:6px' }, 'Đơn nghỉ, WFH, công tác')); veXuat(t);
-    o_.append(h('div', { class: 'hai' }, t, h('section', { class: 'the' }, h('h2', {}, 'Bảng khác'), an('File CSV mở được bằng Excel.'), h('div', { class: 'nut' }, nutB('Danh sách nhân viên', csvNV, 1), nutB('Bảng phép năm', function () { csvPhep(nhanSu()); }, 1)))));
+    o_.append(h('div', { class: 'hai' }, t, h('section', { class: 'the' }, h('h2', {}, 'Bảng khác'), an('File CSV mở được bằng Excel.'), h('div', { class: 'nut' }, nutB('Danh sách nhân viên', csvNV, 1), nutB('Bảng phép năm', function () { csvPhep(dsPhep()); }, 1)))));
   }
 };
 function trangDon(o_, nghi) {
