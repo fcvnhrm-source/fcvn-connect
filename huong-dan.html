@@ -30,6 +30,10 @@
   <section class="ip"><h2>Add to Home Screen (iPhone)</h2><ol><li>Tap Open the app, using Safari</li><li>Tap ≡ next to the web address and choose Share. Older iPhones: tap Share directly</li><li>Scroll down, choose “Add to Home Screen”, then tap Add. If you do not see it, tap View More</li></ol></section>
   <section class="an"><h2>Add to Home Screen (Android)</h2><ol><li>Tap Open the app, using Chrome</li><li>Tap the three-dot button</li><li>Choose “Add to Home screen”</li></ol></section>
   </div>
+  <div id="ja" lang="ja" hidden>
+  <section class="ip"><h2>ホーム画面に追加（iPhone）</h2><ol><li>Safariで「アプリを開く」をタップ</li><li>アドレスの横の「≡」をタップし「共有」を選択。以前のiPhoneでは共有ボタンを直接タップ</li><li>下にスクロールして「ホーム画面に追加」を選び「追加」をタップ。見つからない場合は「もっと見る」をタップ</li></ol></section>
+  <section class="an"><h2>ホーム画面に追加（Android）</h2><ol><li>Chromeで「アプリを開く」をタップ</li><li>右上の「⋮」をタップ</li><li>「ホーム画面に追加」を選択</li></ol></section>
+  </div>
 </main>
 <script>
 var LINK = 'index.html';
@@ -38,7 +42,7 @@ var ua = navigator.userAgent;
 function an(lop) { document.querySelectorAll('.' + lop).forEach(function (x) { x.hidden = true; }); }
 if (/iPhone|iPad/.test(ua)) an('an');
 if (/Android/.test(ua)) an('ip');
-try { if (localStorage.getItem('fcvn_nn') === 'en') { document.documentElement.lang = 'en'; document.getElementById('vi').hidden = true; document.getElementById('en').hidden = false; document.getElementById('mo').textContent = 'Open the app'; } } catch (e) {}
+try { var nn = localStorage.getItem('fcvn_nn'), mo = { en: 'Open the app', ja: 'アプリを開く' }; if (mo[nn]) { document.documentElement.lang = nn; document.getElementById('vi').hidden = true; document.getElementById(nn).hidden = false; document.getElementById('mo').textContent = mo[nn]; } } catch (e) {}
 // Mở từ icon trên màn hình chính thì vào thẳng ứng dụng
 if (LINK && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) location.replace(LINK);
 </script>
