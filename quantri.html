@@ -259,8 +259,8 @@ function phepCon(x, i) { var p = x.phep, v = p.nam === D.namPhep ? [p.truocCon, 
 function dsTeam(dau_) { return [['', dau_]].concat(D.team.map(function (t) { return [t.ten, t.ten]; })); }
 /** Nhân viên thật, không gồm tài khoản chỉ để quản trị. */
 function nhanSu() { return D.nv.filter(function (n) { return !n.chiQuanTri; }); }
-// Bảng phép năm không gồm người đang thử việc; hết thử việc thì tự hiện.
-function dsPhep() { return nhanSu().filter(function (n) { return n.nhomNV !== 'TV'; }); }
+// Bảng phép năm không gồm người đang thử việc và thực tập sinh; lên chính thức thì tự hiện.
+function dsPhep() { return nhanSu().filter(function (n) { return n.nhomNV !== 'TV' && n.nhomNV !== 'TTS'; }); }
 function ten(e) { var n = D.nv.filter(function (x) { return x.email === e; })[0]; return n ? n.hoTen : e; }
 function nguoi(x) { return h('div', {}, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.email)); }
 /** Phòng ban và văn phòng của một nhân viên. */
@@ -300,7 +300,7 @@ var TRANG = {
   phep: function (o_) {
     var nam = D.namPhep, L, ds; tren(o_, 'Phép năm ' + nam, nutB('Tải bảng phép', function () { csvPhep(ds); }, 1));
     var k = h('div'), v = function () { L = LOC.phep; ds = dsPhep().filter(function (x) { return khop(x, L) && (L.tt === 'all' || x.daNghi === (L.tt === 'nghi')); }); k.textContent = ''; k.append(bang([['Họ tên', function (x) { return h('div', {}, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.nghiViec ? 'Nghỉ việc ' + vn(x.nghiViec) : x.team)); }], ['Thâm niên', function (x) { return x.phep.thamNien ? '+' + x.phep.thamNien : '–'; }, 'r'], ['Số tháng', function (x) { return x.phep.thang; }, 'r'], ['Phép ' + (nam - 1) + ' còn', function (x) { return phepCon(x, 0); }, 'r'], ['Phép ' + nam + ' được', function (x) { return so(x.phep.nay); }, 'r'], ['Đã dùng', function (x) { return so(x.phep.daDung); }, 'r'], ['Chờ duyệt', function (x) { return so(x.phep.cho); }, 'r'], ['Ứng trước', function (x) { return so(x.phep.ung); }, 'r'], ['Phép ' + nam + ' còn', function (x) { return phepCon(x, 1); }, 'r'], ['Tổng còn', function (x) { return h('b', { class: x.phep.con < 0 ? 'cam' : '' }, so(x.phep.con)); }, 'r']], ds, 'Không có nhân viên phù hợp.')); };
-    o_.append(h('section', { class: 'the' }, loc('phep', [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k, an('Năm phép ' + nam + ' tính từ 26/12/' + (nam - 1) + ' đến 25/12/' + nam + '; phép năm trước tự hết sau ngày này. Người nghỉ việc được tính theo số tháng làm đến ngày làm việc cuối; số âm là đã ứng quá. Người đang thử việc không có trong bảng, hết thử việc sẽ tự hiện.'))); v();
+    o_.append(h('section', { class: 'the' }, loc('phep', [['team', dsTeam('Mọi phòng ban'), '', 'Phòng ban'], ['tt', [['lam', 'Đang làm'], ['nghi', 'Đã nghỉ việc'], ['all', 'Tất cả']], 'lam', 'Tình trạng']], v), k, an('Năm phép ' + nam + ' tính từ 26/12/' + (nam - 1) + ' đến 25/12/' + nam + '; phép năm trước tự hết sau ngày này. Người nghỉ việc được tính theo số tháng làm đến ngày làm việc cuối; số âm là đã ứng quá. Người đang thử việc và thực tập sinh không có trong bảng, lên chính thức sẽ tự hiện.'))); v();
   },
   team: function (o_) {
     var L = LOC.team = LOC.team || { tim: '', chon: {} }, k = h('div'), dangLam = function (t) { return nhanSu().filter(function (n) { return n.team === t.ten && !n.daNghi; }).length; };
@@ -524,18 +524,36 @@ function hoiGui(ds) {
   if (ds.length > D.emailCon) than.push(h('p', { class: 'cam', style: 'margin-top:8px' }, 'Hôm nay chỉ còn gửi được ' + D.emailCon + ' email. Vui lòng chọn bớt và gửi tiếp vào ngày mai.'));
   mo('Gửi tài khoản', 'Gửi email', than, function () { if (ds.length > D.emailCon) return bao('Vui lòng chọn bớt người.', true); dong(); cap(ds.map(function (x) { return x.email; })); });
 }
-/** Gửi từng nhóm 20 người để không giữ máy chủ quá lâu. Có email lỗi thì dừng lại; những người chưa tới lượt vẫn được chọn. */
+/** Gửi 3 nhóm cùng lúc, mỗi nhóm 4 người, và báo đã gửi tới đâu. Có lỗi thì không gửi nhóm mới; những người chưa tới lượt vẫn được chọn. */
 function cap(ds) {
-  var so_ = 0;
-  (function tiep() {
-    var nhom = ds.splice(0, 20);
-    goi('capTaiKhoan', [token, nhom], function (r) {
-      nhom.forEach(function (e) { delete CHON[e]; }); so_ += r.so; ve(r.tai);
-      if (r.chuaGui.length) return mo('Email chưa gửi được', 'Đã ghi lại', [h('p', { style: 'margin:14px 0' }, 'Vui lòng tự đưa mật khẩu tạm cho những người này. Đóng cửa sổ là không xem lại được.' + (ds.length ? ' Còn ' + ds.length + ' người chưa gửi.' : '')), bang([['Họ tên', nguoi], ['Tên đăng nhập', function (x) { return x.email.split('@')[0]; }], ['Mật khẩu tạm', function (x) { return h('code', {}, x.mk); }]], r.chuaGui, '')], dong);
-      if (ds.length) return tiep();
-      bao('Đã gửi tài khoản cho ' + so_ + ' người.');
-    });
-  })();
+  var tong = ds.length, gon = tong > 4, da = 0, so_ = 0, chua = [], loi = '', het = false, chay = 0, tai = null;
+  var nut = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return !b.disabled; });
+  nut.forEach(function (b) { b.disabled = true; });
+  var tien = function () { bao('Đang gửi email: ' + da + '/' + tong + ' người. Vui lòng không đóng trang.'); };
+  var ket = function () {
+    nut.forEach(function (b) { b.disabled = false; });
+    if (tai) ve(tai);
+    if (chua.length) mo('Email chưa gửi được', 'Đã ghi lại', [h('p', { style: 'margin:14px 0' }, 'Vui lòng tự đưa mật khẩu tạm cho những người này. Đóng cửa sổ là không xem lại được.' + (ds.length ? ' Còn ' + ds.length + ' người chưa gửi.' : '')), bang([['Họ tên', nguoi], ['Tên đăng nhập', function (x) { return x.email.split('@')[0]; }], ['Mật khẩu tạm', function (x) { return h('code', {}, x.mk); }]], chua, '')], dong);
+    if (het && !chua.length) ra();
+    if (loi) return bao(loi + ' Đã gửi cho ' + (so_ - chua.length) + '/' + tong + ' người.', true);
+    if (!chua.length) bao('Đã gửi tài khoản cho ' + so_ + ' người.');
+  };
+  var tiep = function () {
+    if (loi || chua.length || !ds.length) {
+      if (chay) return;
+      if (tai || het) return ket();
+      return google.script.run.withSuccessHandler(function (r) { if (r && r.ok && r.data.nv) tai = r.data; ket(); }).withFailureHandler(ket).taiQuanTri(token);
+    }
+    var nhom = ds.splice(0, 4); chay++;
+    google.script.run.withSuccessHandler(function (r) {
+      chay--;
+      if (r && r.ok) { nhom.forEach(function (e) { delete CHON[e]; }); da += nhom.length; so_ += r.data.so; chua = chua.concat(r.data.chuaGui); tai = r.data.tai; tien(); }
+      else { loi = r ? r.loi : 'Không nhận được phản hồi.'; het = het || !!(r && r.hetPhien); }
+      tiep();
+    }).withFailureHandler(function () { chay--; loi = 'Mất kết nối giữa chừng, vui lòng xem cột trạng thái trước khi gửi lại.'; tiep(); }).capTaiKhoan(token, nhom, gon);
+  };
+  tien();
+  for (var i = 0; i < 3 && ds.length; i++) tiep();
 }
 function moMau() {
   var td = h('input', { id: 'mTd', value: D.mauThu.tieuDe, maxLength: 200 }), nd = h('textarea', { id: 'mNd', value: D.mauThu.noiDung, maxLength: 5000, style: 'min-height:260px' });
