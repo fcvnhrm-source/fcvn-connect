@@ -12,6 +12,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
 // Thay cho google.script.run: cùng cách gọi, nhưng qua doPost trong Code.gs
 window.google = { script: { get run() {
@@ -74,6 +76,7 @@ window.google = { script: { get run() {
   .phep { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; align-items:center; } .phep .so { font-size:34px; font-weight:700; color:var(--x); line-height:1.1; } .phep .ct { font-size:14px; }
   .bat { display:flex; gap:10px; align-items:center; margin:0; font-weight:600; font-size:14.5px; color:var(--chu); }
   table { width:100%; border-collapse:collapse; font-size:14.5px; } th { text-align:left; font-size:13px; color:var(--mo); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--vien); white-space:nowrap; } td { padding:10px; border-bottom:1px solid #e8ebee; vertical-align:top; } tbody tr:hover { background:#fafbfb; } .r { text-align:right; font-variant-numeric:tabular-nums; } .cuon { overflow-x:auto; }
+  .moi { position:fixed; top:12px; left:50%; transform:translateX(-50%); background:#1f2933; color:#fff; font-size:13px; border-radius:99px; padding:5px 14px; z-index:9; pointer-events:none; }
   [hidden] { display:none !important; }
   @media (max-width:520px) { .o2.xep { grid-template-columns:1fr; gap:0; } .buoi { grid-template-columns:112px 1fr 1fr; gap:8px; } nav button { font-size:12px; } }
 </style>
@@ -92,7 +95,7 @@ function h(the, tt) {
   [].slice.call(arguments, 2).forEach(function (c) { if (c !== null && c !== undefined && c !== false) e.append(c); });
   return e;
 }
-/** Nhớ trên trình duyệt: chỉ email và phiên đăng nhập, không bao giờ lưu mật khẩu. */
+/** Nhớ trên trình duyệt: email, phiên đăng nhập và bản tạm trong ngày (luuTam). Không bao giờ lưu mật khẩu. */
 function kho(k, v) { try { k = 'fcvn_' + k; if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} return ''; }
 function nho(v) {
   try {
@@ -106,6 +109,19 @@ function bao(m, loi) {
   var o = $('hop').open ? $('hopThan') : $('noiBao'), b = $('bao');
   b.hidden = !m; b.textContent = m || ''; b.className = 'bao' + (loi ? ' loi' : ''); o.prepend(b);
   if (m) b.scrollIntoView({ block: 'nearest' });
+}
+/** Giữ dữ liệu vừa tải để lần mở sau hiện ngay, rồi cập nhật ngầm. Chỉ dùng trong ngày và đúng phiên đăng nhập; đăng xuất là xóa.
+ *  Trang quản trị ('qt') chỉ giữ trong tab đang mở, đóng tab là mất, vì có hồ sơ cả công ty. */
+function noiTam(k) { return k === 'qt' || kho('giu') === '0' ? sessionStorage : localStorage; }
+function luuTam(k, d) { try { noiTam(k).setItem('fcvn_tam_' + k, JSON.stringify({ t: token.slice(-20), d: d })); } catch (e) {} }
+function docTam(k) { try { var x = JSON.parse(noiTam(k).getItem('fcvn_tam_' + k)); return x && x.t === token.slice(-20) && x.d.homNay === new Date(Date.now() + 252e5).toISOString().slice(0, 10) ? x.d : null; } catch (e) { return null; } }
+function xoaTam() { ['nv', 'qt'].forEach(function (k) { try { localStorage.removeItem('fcvn_tam_' + k); sessionStorage.removeItem('fcvn_tam_' + k); } catch (e) {} }); }
+/** Cập nhật ngầm: không khóa nút. Máy chủ từ chối thì bỏ dữ liệu cũ và mở lại trang từ đầu. */
+function goiNgam(ten, ts, xong) {
+  var n = h('div', { class: 'moi', role: 'status' }, 'Đang cập nhật…'); document.body.append(n);
+  var may = google.script.run.withSuccessHandler(function (r) { n.remove(); if (r && r.ok) return xong(r.data); xoaTam(); if (r && r.hetPhien) { ra(); return bao(r.loi, true); } location.reload(); })
+    .withFailureHandler(function () { n.remove(); bao('Chưa cập nhật được, dữ liệu đang hiện có thể đã cũ. Vui lòng kiểm tra mạng và tải lại trang.', true); });
+  may[ten].apply(may, ts);
 }
 function goi(ten, ts, xong) {
   var nut = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return !b.disabled; });
@@ -156,7 +172,7 @@ function mkO(id, nhan, moi) {
 function veVao() {
   D = null; if ($('hop').open) $('hop').close(); $('ung').hidden = true; $('dangTai').hidden = true; $('vao').textContent = ''; tieuDeVao('Đăng nhập');
   var giu = h('input', { type: 'checkbox', id: 'giu', checked: kho('giu') !== '0' });
-  theVao(h('form', { onsubmit: function (e) { e.preventDefault(); var ad = $('email').value.trim().toLowerCase() === 'admin'; goi('dangNhap', [$('email').value, $('mk').value], function (t) { laAdmin = ad; kho('admin', ad ? '1' : ''); kho('giu', giu.checked ? '1' : '0'); kho('email', giu.checked ? $('email').value.trim() : ''); token = t; nho(t); vao(); }); } },
+  theVao(h('form', { onsubmit: function (e) { e.preventDefault(); var ad = $('email').value.trim().toLowerCase() === 'admin'; goi('dangNhapTai', [$('email').value, $('mk').value, ad || !!window.QT], function (r) { var t = r.token; laAdmin = ad; kho('admin', ad ? '1' : ''); kho('giu', giu.checked ? '1' : '0'); kho('email', giu.checked ? $('email').value.trim() : ''); token = t; nho(t); if (r.tai) nhan(r.tai); else vao(); }); } },
     o('Tên đăng nhập', h('input', { id: 'email', type: 'text', inputMode: 'email', autocapitalize: 'none', spellcheck: false, name: 'username', autocomplete: 'username', maxLength: 100, value: kho('email') }), 1), mkO('mk', 'Mật khẩu'),
     h('label', { class: 'chon', style: 'margin-top:14px' }, giu, 'Ghi nhớ đăng nhập trên máy này'), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Đăng nhập')), an('Tên đăng nhập là phần trước @ trong email công ty.'), an('Quên mật khẩu? Vui lòng liên hệ bộ phận nhân sự để được cấp lại.')));
 }
@@ -164,7 +180,7 @@ function veDoiTam() {
   $('ung').hidden = true; $('vao').textContent = ''; tieuDeVao('Đặt mật khẩu của bạn');
   theVao(h('form', { onsubmit: function (e) { e.preventDefault(); goi('doiMatKhau', [token, $('mk').value, $('mk1').value], function (t) { token = t; nho(t); vao(); }); } }, an('Bạn đang dùng mật khẩu tạm. Vui lòng thay mật khẩu tạm bằng mật khẩu riêng.'), mkO('mk', 'Mật khẩu tạm'), mkO('mk1', 'Mật khẩu mới (từ 8 ký tự)', true), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Lưu mật khẩu'))));
 }
-function ra() { token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao(); }
+function ra() { xoaTam(); token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao(); }
 </script>
 
 <style>
@@ -194,22 +210,22 @@ function ra() { token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao();
 var logoGia = document.createElement('img'); logoGia.id = 'logo'; logoGia.hidden = true; document.body.append(logoGia);
 var LINK = 'index.html', TEN = 'FCVN Connect', MUC = 'tq', LOC = {}, daTai = null, bangNhap = null, CHON = {};
 function tieuDeVao(t) { $('vaoKhung').hidden = false; $('tieuDe').textContent = TEN + ' – Quản trị: ' + t.toLowerCase(); $('noiBaoVao').append($('noiBao')); }
+var QT = true;
 function vao() {
+  var c = docTam('qt'); if (c) { $('dangTai').hidden = true; D = c; ve(); return goiNgam('taiQuanTri', [token], function (d) { if (D !== c) return; if (JSON.stringify(d) === JSON.stringify(c)) D = d; else nhan(d); }); }
   var ad = kho('admin'); kho('admin', ''); // vào không được (mất quyền) thì link chung quay về trang nhân viên
   goi('taiQuanTri', [token], function (d) {
-    kho('admin', ad);
-    if (d.mkTam) return veDoiTam();
-    if (d.canMa) return veMa(d.email);
-    ve(d);
+    kho('admin', ad); nhan(d);
   });
 }
+function nhan(d) { if (d.mkTam) return veDoiTam(); if (d.canMa) return veMa(d.email); ve(d); }
 function veMa(em) {
-  $('vao').textContent = ''; tieuDeVao('xác nhận');
+  xoaTam(); $('ung').hidden = true; $('vao').textContent = ''; tieuDeVao('xác nhận');
   var f = h('form', { hidden: true, onsubmit: function (e) { e.preventDefault(); goi('xacNhanQuanTri', [token, $('ma').value], function (t) { token = t; nho(t); vao(); }); } }, o('Mã 6 số', h('input', { id: 'ma', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6 }), 1), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Vào trang quản trị')));
   theVao(h('p', {}, 'Trang này có hồ sơ của cả công ty, nên cần thêm mã gửi tới ' + em + '.'), h('div', { class: 'nut' }, h('button', { class: 'b', onclick: function () { goi('guiMaQuanTri', [token], function () { f.hidden = false; $('ma').focus(); bao('Đã gửi mã. Không thấy thì xem mục Thư rác.'); }); } }, 'Gửi mã'), h('button', { class: 'b p', onclick: ra }, 'Đăng xuất')), f);
 }
 function ve(d) {
-  if (d) D = d;
+  if (d) { D = d; luuTam('qt', d); }
   $('vaoKhung').hidden = true; $('ung').hidden = false; $('noiBaoQt').append($('noiBao'));
   var cho = function (nghi) { return D.don.filter(function (x) { return x.trangThai === 'Chờ duyệt' && (x.nhom === 'Nghỉ') === nghi; }).length; };
   var m = $('menu'); m.textContent = ''; m.append(h('div', { class: 'logo' }, h('img', { src: LOGO, alt: 'Fair Consulting Group' })), h('b', {}, TEN));
