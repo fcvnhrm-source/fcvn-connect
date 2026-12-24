@@ -557,7 +557,7 @@ function cap(ds) {
 }
 function moMau() {
   var td = h('input', { id: 'mTd', value: D.mauThu.tieuDe, maxLength: 200 }), nd = h('textarea', { id: 'mNd', value: D.mauThu.noiDung, maxLength: 5000, style: 'min-height:260px' });
-  mo('Mẫu email gửi tài khoản', 'Lưu mẫu', [o('Tiêu đề', td, 1), o('Nội dung', nd, 1), an('Phần mềm tự thay: {ho_ten}, {ten_dang_nhap}, {mat_khau}, {link}, {email}, {ten_ung_dung}. Bắt buộc có {link}, {ten_dang_nhap} và {mat_khau}.')], function () { goi('luuMauThu', [token, { tieuDe: td.value, noiDung: nd.value }], function (d) { dong(); ve(d); bao('Đã lưu mẫu email.'); }); });
+  mo('Mẫu email gửi tài khoản', 'Lưu mẫu', [o('Tiêu đề', td, 1), o('Nội dung', nd, 1), an('Phần mềm tự thay: {ho_ten}, {ten_dang_nhap}, {mat_khau}, {link}, {email}, {ten_ung_dung}. Bắt buộc có {link}, {ten_dang_nhap} và {mat_khau}. Hai ảnh hướng dẫn đăng nhập và cài app được tự gắn dưới nội dung này.')], function () { goi('luuMauThu', [token, { tieuDe: td.value, noiDung: nd.value }], function (d) { dong(); ve(d); bao('Đã lưu mẫu email.'); }); });
 }
 function csvO(v) { v = typeof v === 'number' ? String(v) : String(v || ''); if (/^[=+\-@\t]/.test(v) && isNaN(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function csvBang(ten_, dau_, ds) { taiFile(ten_ + '_' + D.homNay + '.csv', '\uFEFF' + [dau_].concat(ds).map(function (r) { return r.map(csvO).join(','); }).join('\r\n')); bao('Đã tải ' + ds.length + ' dòng.'); }
