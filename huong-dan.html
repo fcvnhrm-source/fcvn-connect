@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FCVN Connect</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#004d29">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FCVN Connect">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  body { margin:0; min-height:100dvh; background:linear-gradient(160deg,#004d29,#006939); color:#fff; font:17px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; display:grid; place-items:center; }
+  main { width:min(380px,100% - 40px); padding:32px 0; text-align:center; } img { width:112px; height:112px; border-radius:25px; box-shadow:0 8px 24px rgba(0,0,0,.3); } h1 { font-size:25px; margin:16px 0 22px; }
+  a { display:block; background:#fff; color:#006939; font-weight:700; text-decoration:none; padding:14px; border-radius:12px; }
+  section { text-align:left; background:rgba(255,255,255,.12); border-radius:14px; padding:16px 18px; margin-top:22px; font-size:16px; } h2 { font-size:16px; margin:0 0 6px; } ol { margin:0; padding-left:22px; } [hidden] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-192.png" alt=""><h1>FCVN Connect</h1>
+  <a id="mo">Mở ứng dụng</a>
+  <section id="ip"><h2>Thêm vào màn hình chính (iPhone)</h2><ol><li>Bấm Mở ứng dụng, dùng trình duyệt Safari</li><li>Bấm nút Chia sẻ</li><li>Chọn “Thêm vào MH chính” rồi bấm Thêm</li></ol></section>
+  <section id="an"><h2>Thêm vào màn hình chính (Android)</h2><ol><li>Bấm Mở ứng dụng, dùng trình duyệt Chrome</li><li>Bấm nút ba chấm</li><li>Chọn “Thêm vào màn hình chính”</li></ol></section>
+</main>
+<script>
+var LINK = 'index.html';
+document.getElementById('mo').href = LINK || '#';
+var ua = navigator.userAgent;
+if (/iPhone|iPad/.test(ua)) document.getElementById('an').hidden = true;
+if (/Android/.test(ua)) document.getElementById('ip').hidden = true;
+// Mở từ icon trên màn hình chính thì vào thẳng ứng dụng
+if (LINK && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) location.replace(LINK);
+</script>
+</body>
+</html>
