@@ -155,7 +155,7 @@ function mkO(id, nhan, moi) {
 function veVao() {
   D = null; if ($('hop').open) $('hop').close(); $('ung').hidden = true; $('dangTai').hidden = true; $('vao').textContent = ''; tieuDeVao('Đăng nhập');
   var giu = h('input', { type: 'checkbox', id: 'giu', checked: kho('giu') !== '0' });
-  theVao(h('form', { onsubmit: function (e) { e.preventDefault(); var ad = $('email').value.trim().toLowerCase() === 'admin'; goi('dangNhap', [$('email').value, $('mk').value], function (t) { laAdmin = ad; kho('giu', giu.checked ? '1' : '0'); kho('email', giu.checked ? $('email').value.trim() : ''); token = t; nho(t); vao(); }); } },
+  theVao(h('form', { onsubmit: function (e) { e.preventDefault(); var ad = $('email').value.trim().toLowerCase() === 'admin'; goi('dangNhap', [$('email').value, $('mk').value], function (t) { laAdmin = ad; kho('admin', ad ? '1' : ''); kho('giu', giu.checked ? '1' : '0'); kho('email', giu.checked ? $('email').value.trim() : ''); token = t; nho(t); vao(); }); } },
     o('Tên đăng nhập', h('input', { id: 'email', type: 'text', inputMode: 'email', autocapitalize: 'none', spellcheck: false, name: 'username', autocomplete: 'username', maxLength: 100, value: kho('email') }), 1), mkO('mk', 'Mật khẩu'),
     h('label', { class: 'chon', style: 'margin-top:14px' }, giu, 'Ghi nhớ đăng nhập trên máy này'), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Đăng nhập')), an('Tên đăng nhập là phần trước @ trong email công ty.'), an('Quên mật khẩu? Vui lòng liên hệ bộ phận nhân sự để được cấp lại.')));
 }
@@ -163,7 +163,7 @@ function veDoiTam() {
   $('ung').hidden = true; $('vao').textContent = ''; tieuDeVao('Đặt mật khẩu của bạn');
   theVao(h('form', { onsubmit: function (e) { e.preventDefault(); goi('doiMatKhau', [token, $('mk').value, $('mk1').value], function (t) { token = t; nho(t); vao(); }); } }, an('Bạn đang dùng mật khẩu tạm. Vui lòng thay mật khẩu tạm bằng mật khẩu riêng.'), mkO('mk', 'Mật khẩu tạm'), mkO('mk1', 'Mật khẩu mới (từ 8 ký tự)', true), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Lưu mật khẩu'))));
 }
-function ra() { token = ''; nho(''); veVao(); }
+function ra() { token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao(); }
 </script>
 
 </head>
@@ -182,7 +182,8 @@ function ra() { token = ''; nho(''); veVao(); }
 <dialog id="hop" aria-labelledby="hopTen"><form id="fHop"><div class="dau"><h2 id="hopTen"></h2><button type="button" class="x" id="hopDong" aria-label="Đóng">×</button></div>
   <div class="than" id="hopThan"></div><div class="cuoi"><button type="button" class="b p" id="hopHuy">Hủy</button><button class="b" id="hopGui"></button></div></form></dialog>
 <script>
-var TAB = new URLSearchParams(location.search).get('tab') === 'duyet' ? 'duyet' : 'nha', LINK = 'index.html', xemHaiTuan = false;
+/** Link có ghi sẵn tab (từ email, hoặc nút Trang nhân viên) thì ở lại trang này, kể cả với admin. */
+var TAB = (/[?&]tab=(duyet|nha)\b/.exec(location.search) || ['', ''])[1], CO_TAB = !!TAB, LINK = 'index.html', xemHaiTuan = false;
 function tieuDeVao(t) { $('tieuDe').textContent = t; $('phuDe').textContent = 'Đăng ký nghỉ phép, làm việc tại nhà, công tác'; $('nav').hidden = $('avt').hidden = true; }
 function vao() { goi('taiDuLieu', [token], function (d) { if (d.mkTam) return veDoiTam(); if (laAdmin && d.quyen >= 1 && LINK) return sangQuanTri(); D = d; if (TAB === 'duyet' && !d.laNguoiDuyet) TAB = 'nha'; ve(); }); }
 /** Trình duyệt có thể chặn tự chuyển trang, nên luôn để sẵn nút bấm. */
@@ -309,7 +310,7 @@ function moDon(nghi) {
     goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), lyDo: ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || 'Đã gửi đơn ' + r.maMoi + '. Bạn sẽ nhận email khi có kết quả.', !!r.canhBao); });
   });
 }
-ganHop(); token = nho(); if (token) vao(); else veVao();
+ganHop(); TAB = TAB || 'nha'; token = nho(); if (token && kho('admin') && !CO_TAB && LINK) { $('dangTai').hidden = true; sangQuanTri(); } else if (token) vao(); else veVao();
 </script>
 </body>
 </html>

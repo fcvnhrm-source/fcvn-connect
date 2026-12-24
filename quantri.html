@@ -154,7 +154,7 @@ function mkO(id, nhan, moi) {
 function veVao() {
   D = null; if ($('hop').open) $('hop').close(); $('ung').hidden = true; $('dangTai').hidden = true; $('vao').textContent = ''; tieuDeVao('Đăng nhập');
   var giu = h('input', { type: 'checkbox', id: 'giu', checked: kho('giu') !== '0' });
-  theVao(h('form', { onsubmit: function (e) { e.preventDefault(); var ad = $('email').value.trim().toLowerCase() === 'admin'; goi('dangNhap', [$('email').value, $('mk').value], function (t) { laAdmin = ad; kho('giu', giu.checked ? '1' : '0'); kho('email', giu.checked ? $('email').value.trim() : ''); token = t; nho(t); vao(); }); } },
+  theVao(h('form', { onsubmit: function (e) { e.preventDefault(); var ad = $('email').value.trim().toLowerCase() === 'admin'; goi('dangNhap', [$('email').value, $('mk').value], function (t) { laAdmin = ad; kho('admin', ad ? '1' : ''); kho('giu', giu.checked ? '1' : '0'); kho('email', giu.checked ? $('email').value.trim() : ''); token = t; nho(t); vao(); }); } },
     o('Tên đăng nhập', h('input', { id: 'email', type: 'text', inputMode: 'email', autocapitalize: 'none', spellcheck: false, name: 'username', autocomplete: 'username', maxLength: 100, value: kho('email') }), 1), mkO('mk', 'Mật khẩu'),
     h('label', { class: 'chon', style: 'margin-top:14px' }, giu, 'Ghi nhớ đăng nhập trên máy này'), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Đăng nhập')), an('Tên đăng nhập là phần trước @ trong email công ty.'), an('Quên mật khẩu? Vui lòng liên hệ bộ phận nhân sự để được cấp lại.')));
 }
@@ -162,7 +162,7 @@ function veDoiTam() {
   $('ung').hidden = true; $('vao').textContent = ''; tieuDeVao('Đặt mật khẩu của bạn');
   theVao(h('form', { onsubmit: function (e) { e.preventDefault(); goi('doiMatKhau', [token, $('mk').value, $('mk1').value], function (t) { token = t; nho(t); vao(); }); } }, an('Bạn đang dùng mật khẩu tạm. Vui lòng thay mật khẩu tạm bằng mật khẩu riêng.'), mkO('mk', 'Mật khẩu tạm'), mkO('mk1', 'Mật khẩu mới (từ 8 ký tự)', true), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Lưu mật khẩu'))));
 }
-function ra() { token = ''; nho(''); veVao(); }
+function ra() { token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao(); }
 </script>
 
 <style>
@@ -190,7 +190,9 @@ var logoGia = document.createElement('img'); logoGia.id = 'logo'; logoGia.hidden
 var LINK = 'index.html', TEN = 'FCVN Connect', MUC = 'tq', LOC = {}, daTai = null, bangNhap = null, CHON = {};
 function tieuDeVao(t) { $('vaoKhung').hidden = false; $('tieuDe').textContent = TEN + ' – Quản trị: ' + t.toLowerCase(); $('noiBaoVao').append($('noiBao')); }
 function vao() {
+  var ad = kho('admin'); kho('admin', ''); // vào không được (mất quyền) thì link chung quay về trang nhân viên
   goi('taiQuanTri', [token], function (d) {
+    kho('admin', ad);
     if (d.mkTam) return veDoiTam();
     if (d.canMa) return veMa(d.email);
     ve(d);
@@ -210,7 +212,7 @@ function ve(d) {
     if (x[4] && D.quyen < x[4]) return;
     var b = h('button', { onclick: function () { bao(''); MUC = x[0]; ve(); window.scrollTo(0, 0); } }, hinh(x[1]), x[2], x[3] ? h('span', { class: 'so' }, x[3]) : null); if (MUC === x[0]) b.setAttribute('aria-current', 'page'); m.append(b);
   });
-  m.append(h('a', { class: 'day', href: LINK }, hinh('toi'), 'Trang nhân viên'), h('button', { onclick: function () { bao(''); ra(); } }, 'Đăng xuất'));
+  m.append(h('a', { class: 'day', href: LINK + '?tab=nha' }, hinh('toi'), 'Trang nhân viên'), h('button', { onclick: function () { bao(''); ra(); } }, 'Đăng xuất'));
   $('trang').textContent = ''; TRANG[MUC]($('trang'));
 }
 function tren(o_, t) { var e = h('div', { class: 'tren' }, h('h1', {}, t)); [].slice.call(arguments, 2).forEach(function (x) { if (x) e.append(x); }); o_.append(e); }
