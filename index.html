@@ -235,6 +235,7 @@ function ve(d) {
 }
 function dau(t, p) { $('tieuDe').textContent = t; $('phuDe').textContent = p; }
 function oTao() {
+  if (D.chiQuanTri) return h('section', { class: 'the' }, h('p', {}, 'Đây là tài khoản quản trị, không tính phép năm và không gửi đơn.'));
   return h('div', { class: 'the o2' }, h('button', { class: 'o', onclick: function () { moDon(true); } }, h('span', {}, hinh('lich')), 'Xin nghỉ'), h('button', { class: 'o', onclick: function () { moDon(false); } }, h('span', {}, hinh('nha')), 'WFH / công tác'));
 }
 var TRANG = {
@@ -275,9 +276,9 @@ var TRANG = {
     dau(D.hoTen, [D.ma, D.chucDanh || D.vaiTro].filter(Boolean).join(' · '));
     var s = D.specialDay || {}, p = D.phep.filter(function (x) { return x.nam >= D.namBatDau; })[0] || D.phep[0], tv = D.hetThuViec && D.hetThuViec >= D.homNay;
     var nut = function (t, f, lop) { return h('button', { class: 'b ' + (lop || 'p'), onclick: f }, t); };
-    o.append(theHo('Công việc', [['Văn phòng', D.vanPhong], ['Phòng ban', D.tenPhong || D.team], ['Vị trí', D.chucDanh], ['Ngày vào', D.ngayNhanViec && vn(D.ngayNhanViec)], ['Hết thử việc', tv && vn(D.hetThuViec)], ['Thâm niên', D.ngayNhanViec && lamDuoc(D.ngayNhanViec, D.homNay)],
+    o.append(theHo('Công việc', [['Văn phòng', D.vanPhong], ['Phòng ban', D.tenPhong || D.team], ['Vị trí', D.chucDanh], ['Ngày vào', !D.chiQuanTri && D.ngayNhanViec && vn(D.ngayNhanViec)], ['Hết thử việc', tv && vn(D.hetThuViec)], ['Thâm niên', !D.chiQuanTri && D.ngayNhanViec && lamDuoc(D.ngayNhanViec, D.homNay)],
       ['Special day', s.ngay && s.ngay + ' hằng năm' + (s.tu ? ' (từ ' + s.tu + ')' : '')], ['Ngày làm việc cuối', D.nghiViec && vn(D.nghiViec)], ['Email công ty', D.email]]));
-    o.append(theHo('Phép năm ' + p.nam, [['Được dùng phép từ', tv && dungPhepTu(D.hetThuViec)], ['Phép năm ' + p.nam + (p.thamNien ? ' (có ' + p.thamNien + ' ngày thâm niên)' : ''), so(p.nay)], ['Phép năm ' + (p.nam - 1) + ' chuyển sang (đến 25/12/' + p.nam + ')', p.truoc > 0 && so(p.truoc)], ['Đã nghỉ', so(p.daDung)], ['Chờ duyệt', so(p.cho)], ['Còn lại', h('b', {}, so(p.con))]]));
+    if (!D.chiQuanTri) o.append(theHo('Phép năm ' + p.nam, [['Được dùng phép từ', tv && dungPhepTu(D.hetThuViec)], ['Phép năm ' + p.nam + (p.thamNien ? ' (có ' + p.thamNien + ' ngày thâm niên)' : ''), so(p.nay)], ['Phép năm ' + (p.nam - 1) + ' chuyển sang (đến 25/12/' + p.nam + ')', p.truoc > 0 && so(p.truoc)], ['Đã nghỉ', so(p.daDung)], ['Chờ duyệt', so(p.cho)], ['Còn lại', h('b', {}, so(p.con))]]));
     o.append(theHo('', [['Trang quản trị', D.quyen >= 1 && LINK && h('a', { class: 'b', href: LINK + '?trang=quantri' }, 'Mở')], ['Đổi mật khẩu', nut('Đổi', moDoiMK)], ['Cách thêm icon vào điện thoại', LINK && !/\/exec$/.test(LINK) && h('a', { class: 'b p', href: LINK.replace(/index\.html$/, '') + 'huong-dan.html' }, 'Xem')], ['Đăng xuất', nut('Đăng xuất', function () { bao(''); ra(); }, 'do')]], true));
   }
 };
@@ -298,6 +299,7 @@ function tong(x) { return x.nhom === 'Nghỉ' ? so(x.soNgay) + ' ngày' : so(x.s
 
 
 function thePhep() {
+  if (D.chiQuanTri) return '';
   var p = D.phep.filter(function (x) { return x.nam >= D.namBatDau; })[0] || D.phep[0], ct = [];
   if (p.truoc > 0) ct.push('Phép năm ' + (p.nam - 1) + ' còn ' + so(p.truocCon) + ' ngày, dùng đến hết 25/12/' + p.nam);
   if (D.hetThuViec && D.hetThuViec >= D.homNay) ct.unshift(h('b', {}, 'Đang thử việc, được dùng phép từ ' + dungPhepTu(D.hetThuViec)), 'Nghỉ trước ngày này tính là nghỉ không lương');
