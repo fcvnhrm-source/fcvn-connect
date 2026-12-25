@@ -23,6 +23,7 @@ if (navigator.serviceWorker) {
     if (e.data && e.data.banMoi === (location.pathname.split('/').pop() || 'index.html') && performance.now() < 15000 && !window.dangGoi && !(hop && hop.open) && !(mk && mk.value)) location.reload();
   });
 }
+window.API_BAO = 'https://script.google.com/macros/s/AKfycbwseblTOh8hrLxY2ql5HB8M8tZvIYbE5OciTNesoRNBVInpZ3TMcMY1ckPCejAcaZy1/exec'; // cho sw.js hỏi số đơn chờ khi có thông báo
 // Thay cho google.script.run: cùng cách gọi, nhưng qua doPost trong Code.gs
 window.google = { script: { get run() {
   var xong, hong, may = new Proxy({}, { get: function (_, ten) {
@@ -145,9 +146,15 @@ var TU = {
   'Bạn đang thử việc nên chưa dùng được phép năm.': 'You are on probation, so annual leave is not available yet.', 'Vui lòng nhập giờ bắt đầu và kết thúc, ví dụ 10:00 đến 12:00.': 'Please enter the start and end time, e.g. 10:00 to 12:00.', 'Vui lòng chọn giờ làm việc.': 'Please choose your working hours.', 'Giờ bắt đầu buổi chiều phải sau giờ kết thúc buổi sáng.': 'The afternoon must start after the morning ends.',
   'Không tìm thấy đơn.': 'Request not found.', 'Đơn này không tự hủy được nữa. Vui lòng liên hệ bộ phận nhân sự.': 'You can no longer cancel this request yourself. Please contact HR.', 'Vui lòng ghi lý do từ chối.': 'Please enter a reason for declining.', 'Bạn không có quyền duyệt đơn này.': 'You do not have permission to approve this request.',
   'Đã lưu, nhưng email thông báo chưa gửi được. Vui lòng báo trực tiếp cho người liên quan.': 'Saved, but the notification email could not be sent. Please tell the people concerned directly.', 'Thực tập sinh không có Special day.': 'Interns do not have a Special day.', 'Bạn chưa đăng ký Special day. Vui lòng báo bộ phận nhân sự để ghi vào hồ sơ.': 'You have not registered a Special day. Please ask HR to add it to your profile.',
-  'Hồ sơ của bạn chưa có ngày nhận việc. Vui lòng báo bộ phận nhân sự.': 'Your profile has no start date. Please contact HR.'
+  'Hồ sơ của bạn chưa có ngày nhận việc. Vui lòng báo bộ phận nhân sự.': 'Your profile has no start date. Please contact HR.',
+  'Thông báo': 'Notifications', 'Bật': 'Turn on', 'Đang bật': 'On', 'Để sau': 'Later', 'Bật thông báo trên máy này': 'Turn on notifications on this device', 'Đã bật thông báo trên máy này.': 'Notifications are on for this device.',
+  'Có đơn mới hoặc có kết quả thì điện thoại báo ngay. Icon hiện số đơn chờ bạn duyệt.': 'Your phone alerts you when there is a new request or a decision. The app icon shows how many requests are waiting for you.',
+  'Thông báo đang bị chặn. Vui lòng mở Cài đặt của điện thoại, tìm FCVN Connect và cho phép thông báo.': 'Notifications are blocked. Open your phone settings, find FCVN Connect and allow notifications.', 'Máy này chưa bật được thông báo.': 'Notifications could not be turned on for this device.'
 };
 var JA = {
+  "Thông báo": "通知", "Bật": "オンにする", "Đang bật": "オン", "Để sau": "あとで", "Bật thông báo trên máy này": "この端末で通知をオンにする", "Đã bật thông báo trên máy này.": "この端末の通知をオンにしました。",
+  "Có đơn mới hoặc có kết quả thì điện thoại báo ngay. Icon hiện số đơn chờ bạn duyệt.": "新しい申請や結果をすぐに通知します。アイコンには承認待ちの件数が表示されます。",
+  "Thông báo đang bị chặn. Vui lòng mở Cài đặt của điện thoại, tìm FCVN Connect và cho phép thông báo.": "通知がブロックされています。端末の設定で FCVN Connect の通知を許可してください。", "Máy này chưa bật được thông báo.": "この端末では通知をオンにできませんでした。",
   "Đăng nhập": "ログイン",
   "Đăng ký nghỉ phép, làm việc tại nhà, công tác": "休暇・在宅勤務・出張の申請",
   "Tên đăng nhập": "ユーザー名",
@@ -389,6 +396,15 @@ function bao(m, loi) {
 /** Giữ dữ liệu vừa tải để lần mở sau hiện ngay, rồi cập nhật ngầm. Chỉ dùng đúng phiên đăng nhập; đăng xuất là xóa. Trang nhân viên giữ 7 ngày trong cùng năm phép, trang quản trị chỉ trong ngày.
  *  Trang quản trị ('qt') chỉ giữ trong tab đang mở, đóng tab là mất, vì có hồ sơ cả công ty. */
 function noiTam(k) { return k === 'qt' || kho('giu') === '0' ? sessionStorage : localStorage; }
+/** Đăng xuất: bỏ đăng ký thông báo và số đỏ của máy này, để người dùng sau không nhận thông báo của người trước. */
+function boBao() {
+  kho('bao', '');
+  try {
+    if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {});
+    if (window.caches) caches.delete('bao-fcvn').catch(function () {});
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { return r && r.pushManager && r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {});
+  } catch (e) {}
+}
 function luuTam(k, d) { try { noiTam(k).setItem('fcvn_tam_' + k, JSON.stringify({ t: token.slice(-20), d: d })); } catch (e) {} }
 function docTam(k) {
   try {
@@ -470,7 +486,7 @@ function veDoiTam() {
   $('ung').hidden = true; $('vao').textContent = ''; tieuDeVao('Đặt mật khẩu của bạn');
   theVao(h('form', { onsubmit: function (e) { e.preventDefault(); goi('doiMatKhau', [token, $('mk').value, $('mk1').value], function (t) { token = t; nho(t); vao(); }); } }, an('Bạn đang dùng mật khẩu tạm. Vui lòng thay mật khẩu tạm bằng mật khẩu riêng.'), mkO('mk', 'Mật khẩu tạm'), mkO('mk1', 'Mật khẩu mới (từ 8 ký tự)', true), h('div', { class: 'nut' }, h('button', { class: 'b' }, 'Lưu mật khẩu'))));
 }
-function ra() { xoaTam(); token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao(); }
+function ra() { boBao(); xoaTam(); token = ''; laAdmin = false; kho('admin', ''); nho(''); veVao(); }
 </script>
 
 <style>
