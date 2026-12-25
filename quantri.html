@@ -335,7 +335,7 @@ var MAU = [
   [/^"(.*)" tối đa (.*) ngày mỗi đơn\. Phần còn lại vui lòng gửi đơn loại khác\.$/, '"{1}" allows up to {1:2} day(s) per request. Please use another type for the rest.', '「{1}」は1回の申請につき{1:2}日までです。残りは別の種類で申請してください。'],
   [/^Loại đơn này cần gửi trước ít nhất (\d+) ngày\.$/, 'This request type must be sent at least {=1} day(s) in advance.', 'この種類は{=1}日前までに申請してください。'],
   [/^Loại đơn này chỉ gửi bù được trong vòng (\d+) ngày\.$/, 'This request type can only be sent up to {=1} day(s) afterwards.', 'この種類の事後申請は{=1}日以内に限ります。'],
-  [/^Trùng thời gian với đơn (\S+) \((.*)\)\.$/, 'This overlaps with request {=1} ({2}).', '申請 {=1}（{2}）と時間が重なっています。'],
+  [/^Trùng thời gian với đơn ngày (\S+) \((.*)\)\.$/, 'This overlaps with your request on {=1} ({2}).', '{=1} の申請（{2}）と時間が重なっています。'],
   [/^Bạn thử việc đến hết (\S+)\. Vui lòng gửi 2 đơn: .*$/, 'Your probation ends on {=1}. Please send 2 requests: one up to this date (counted as unpaid leave) and one from the day after.', '試用期間は{=1}までです。この日まで（無給扱い）と翌日以降の2件に分けて申請してください。'],
   [/^Bạn đã dùng hết phép năm (\d+)\. Vui lòng chọn Nghỉ không lương\.$/, 'You have used all your {=1} annual leave. Please choose Unpaid leave.', '{=1}年の有給休暇は残っていません。無給休暇を選択してください。'],
   [/^Bạn còn (.*) ngày phép năm (\d+), đơn này cần (.*) ngày\. Phần thiếu vui lòng gửi đơn Nghỉ không lương\.$/, 'You have {1} day(s) of {=2} annual leave left and this request needs {3}. Please use Unpaid leave for the rest.', '{=2}年の有給休暇の残りは{1}日ですが、この申請には{3}日必要です。不足分は無給休暇で申請してください。'],

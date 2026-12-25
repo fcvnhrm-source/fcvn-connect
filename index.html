@@ -336,7 +336,7 @@ var MAU = [
   [/^"(.*)" tối đa (.*) ngày mỗi đơn\. Phần còn lại vui lòng gửi đơn loại khác\.$/, '"{1}" allows up to {1:2} day(s) per request. Please use another type for the rest.', '「{1}」は1回の申請につき{1:2}日までです。残りは別の種類で申請してください。'],
   [/^Loại đơn này cần gửi trước ít nhất (\d+) ngày\.$/, 'This request type must be sent at least {=1} day(s) in advance.', 'この種類は{=1}日前までに申請してください。'],
   [/^Loại đơn này chỉ gửi bù được trong vòng (\d+) ngày\.$/, 'This request type can only be sent up to {=1} day(s) afterwards.', 'この種類の事後申請は{=1}日以内に限ります。'],
-  [/^Trùng thời gian với đơn (\S+) \((.*)\)\.$/, 'This overlaps with request {=1} ({2}).', '申請 {=1}（{2}）と時間が重なっています。'],
+  [/^Trùng thời gian với đơn ngày (\S+) \((.*)\)\.$/, 'This overlaps with your request on {=1} ({2}).', '{=1} の申請（{2}）と時間が重なっています。'],
   [/^Bạn thử việc đến hết (\S+)\. Vui lòng gửi 2 đơn: .*$/, 'Your probation ends on {=1}. Please send 2 requests: one up to this date (counted as unpaid leave) and one from the day after.', '試用期間は{=1}までです。この日まで（無給扱い）と翌日以降の2件に分けて申請してください。'],
   [/^Bạn đã dùng hết phép năm (\d+)\. Vui lòng chọn Nghỉ không lương\.$/, 'You have used all your {=1} annual leave. Please choose Unpaid leave.', '{=1}年の有給休暇は残っていません。無給休暇を選択してください。'],
   [/^Bạn còn (.*) ngày phép năm (\d+), đơn này cần (.*) ngày\. Phần thiếu vui lòng gửi đơn Nghỉ không lương\.$/, 'You have {1} day(s) of {=2} annual leave left and this request needs {3}. Please use Unpaid leave for the rest.', '{=2}年の有給休暇の残りは{1}日ですが、この申請には{3}日必要です。不足分は無給休暇で申請してください。'],
@@ -503,8 +503,10 @@ function ra() { boBao(); xoaTam(); token = ''; laAdmin = false; kho('admin', '')
   .haiMuc { padding:6px; } .haiMuc > div { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .haiMuc button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border:0; border-radius:12px; background:none; font:inherit; font-size:15px; font-weight:600; color:var(--mo); cursor:pointer; } .haiMuc button[aria-pressed=true] { background:var(--nhat); color:var(--x); }
   .vp { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; padding:8px 12px; border-radius:10px; background:var(--nhat); color:var(--x); font-weight:700; font-size:14.5px; } .vp .mo { font-weight:400; } .soVP { white-space:nowrap; }
   .choD { border-left:5px solid #d92d20; }
-  .don { border:1px solid var(--vien); border-left:5px solid #98a2b3; border-radius:12px; padding:13px 14px; margin-top:12px; } .don.d { border-left-color:var(--x); } .don.n { border-left-color:#f59e0b; } .don.t { border-left-color:#d92d20; } .don .nh { white-space:normal; }
-  .ngD { display:block; font-size:16.5px; margin-top:9px; overflow-wrap:anywhere; } .ngD.nho { font-size:15px; font-weight:600; margin-top:2px; } .ctD { border-top:1px solid #e8ebee; margin:10px 0 8px; padding-top:6px; } .cd { display:grid; grid-template-columns:104px 1fr; gap:10px; padding:3px 0; font-size:14.5px; } .chuTu { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .choD { padding:14px 16px; } .choD .nh, .don .nh { white-space:normal; text-align:right; max-width:60%; }
+  .don { border-left:4px solid #98a2b3; padding:1px 0 1px 12px; margin-top:18px; } .don:first-child { margin-top:0; } .don.d { border-left-color:var(--x); } .don.n { border-left-color:#f59e0b; } .don.t { border-left-color:#d92d20; }
+  .tenD { font-size:16.5px; overflow-wrap:anywhere; min-width:0; } .ngD { display:flex; flex-wrap:wrap; column-gap:5px; margin-top:4px; font-size:15px; } .ngD > * { white-space:nowrap; }
+  .lyD { margin-top:4px; font-size:14.5px; } .chuTu { white-space:pre-wrap; overflow-wrap:anywhere; } .aiD { margin-top:4px; font-size:13.5px; align-items:baseline; } .aiD .lien { flex:none; } .ghiO { margin-top:10px; } .choD .nut { align-items:center; } .choD .nut .lien { margin-left:auto; }
   /* Điện thoại: nền phía trên xanh liền với thanh giờ, pin của iPhone; phần dưới đầu trang nền xám. */
   @media (max-width:700px) {
     body { background:#004d29; position:relative; min-height:100vh; min-height:100lvh; padding-bottom:calc(104px + env(safe-area-inset-bottom)); }
@@ -654,7 +656,7 @@ var TRANG = {
     dau('Đơn từ', 'Nghỉ phép, làm việc tại nhà, công tác'); o.append(oTao());
     var t = h('section', { class: 'the' }, h('h2', {}, 'Đơn của tôi'));
     D.cuaToi.forEach(function (x) {
-      var huy = x.huyDuoc && h('button', { class: 'lien', style: 'color:var(--do)', onclick: function () { if (huy.dataset.chac) return goi('huyDon', [token, x.ma], function (d) { ve(d); bao(C('Đã hủy đơn ' + x.ma + '.', 'Request ' + x.ma + ' has been cancelled.', x.ma + ' を取り消しました。')); }); huy.dataset.chac = 1; huy.textContent = T('Bấm lần nữa để hủy'); } }, 'Hủy đơn');
+      var huy = x.huyDuoc && h('button', { class: 'lien', style: 'color:var(--do)', onclick: function () { if (huy.dataset.chac) return goi('huyDon', [token, x.ma], function (d) { ve(d); bao(C('Đã hủy đơn.', 'Your request has been cancelled.', '申請を取り消しました。')); }); huy.dataset.chac = 1; huy.textContent = T('Bấm lần nữa để hủy'); } }, 'Hủy đơn');
       t.append(theDon(x, false, huy));
     });
     if (!D.cuaToi.length) t.append(h('p', { class: 'mo' }, 'Bạn chưa có đơn nào.'));
@@ -673,10 +675,13 @@ var TRANG = {
     }
     if (!D.canDuyet.length) o.append(h('section', { class: 'the' }, h('p', { class: 'mo' }, 'Không có đơn nào chờ duyệt')));
     D.canDuyet.forEach(function (x) {
-      var g = h('input', { id: 'g_' + x.ma, maxLength: 500 });
-      var gui = function (ok) { goi('quyetDinh', [token, x.ma, ok, g.value], function (r) { ve(r.tai); bao(r.canhBao || C('Đã ' + (ok ? 'duyệt' : 'từ chối') + ' đơn ' + x.ma + '.', 'Request ' + x.ma + (ok ? ' approved.' : ' declined.'), x.ma + (ok ? ' を承認しました。' : ' を却下しました。')), !!r.canhBao); }); };
-      o.append(h('article', { class: 'the choD' }, h('div', { class: 'hang giua' }, h('h2', {}, x.hoTen), h('span', { class: 'nh ' + mau(x.nhom) }, x.nhom)), h('p', {}, x.loai), h('p', {}, khoang(x) + ' · ' + x.gio + ' · ' + tong(x)), x.noiDung && h('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px' }, T('Nội dung công việc: ') + x.noiDung), x.lyDo && h('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px' }, T('Lý do: ') + x.lyDo), h('p', { class: 'mo' }, x.ma),
-        h('label', { for: g.id }, 'Ghi chú (bắt buộc khi từ chối)'), g, h('div', { class: 'nut' }, h('button', { class: 'b', onclick: function () { gui(true); } }, 'Duyệt'), h('button', { class: 'b do', onclick: function () { gui(false); } }, C('Từ chối', 'Decline', '却下する')))));
+      var g = h('input', { id: 'g_' + x.ma, maxLength: 500, placeholder: 'Ghi chú (bắt buộc khi từ chối)' }), og = h('div', { class: 'ghiO', hidden: true }, g); g.setAttribute('aria-label', T('Ghi chú (bắt buộc khi từ chối)'));
+      var moGhi = function () { og.hidden = false; gc.hidden = true; g.focus(); };
+      var gui = function (ok) { goi('quyetDinh', [token, x.ma, ok, g.value], function (r) { ve(r.tai); bao(r.canhBao || (ok ? C('Đã duyệt đơn của ' + x.hoTen + '.', x.hoTen + ': request approved.', x.hoTen + 'さんの申請を承認しました。') : C('Đã từ chối đơn của ' + x.hoTen + '.', x.hoTen + ': request declined.', x.hoTen + 'さんの申請を却下しました。')), !!r.canhBao); }); };
+      var gc = h('button', { type: 'button', class: 'lien', onclick: moGhi }, C('+ Ghi chú', '+ Note', '+ メモ'));
+      // Từ chối phải có lý do: bấm lần đầu thì mở ô ghi chú, có chữ rồi mới gửi
+      o.append(h('article', { class: 'the choD' }, h('div', { class: 'hang giua' }, h('b', { class: 'tenD' }, x.hoTen), h('span', { class: 'nh ' + mau(x.nhom) }, x.loai)), dongNgay(x), lyDoD(x), og,
+        h('div', { class: 'nut' }, h('button', { class: 'b', onclick: function () { gui(true); } }, 'Duyệt'), h('button', { class: 'b do', onclick: function () { if (g.value.trim()) gui(false); else moGhi(); } }, C('Từ chối', 'Decline', '却下する')), gc)));
     });
   },
   toi: function (o) {
@@ -696,15 +701,24 @@ function theHo(ten, ds, dam) {
   return t;
 }
 function choDuyet(n) { return C(n + ' đơn đang chờ bạn duyệt', n + (n === 1 ? ' request waiting for you' : ' requests waiting for you'), n + '件の申請が承認待ちです'); }
-/** Một đơn trong danh sách: loại và trạng thái, ngày, lý do, ai duyệt. ten: hiện tên người gửi (mục Đơn đã duyệt). */
+/** Ngày, giờ và tổng trên một dòng; hết chỗ thì xuống dòng ở dấu chấm giữa, không tách số khỏi chữ. */
+function dongNgay(x, dau) {
+  var o = h('div', { class: 'ngD' }, dau && h('span', {}, dau + ' ·'), h('b', {}, khoang(x)));
+  [T(x.gio), tong(x)].forEach(function (s) { o.append(h('span', {}, '· ' + s)); });
+  return o;
+}
+function lyDoD(x) {
+  var o = h('div', { class: 'lyD' });
+  [['Nội dung công việc: ', x.noiDung], ['Lý do: ', x.lyDo], [C('Ghi chú: ', 'Note: ', 'メモ：'), x.ghiChu]].forEach(function (m) { if (m[1]) o.append(h('div', {}, h('span', { class: 'mo' }, m[0]), h('span', { class: 'chuTu' }, m[1]))); });
+  return o;
+}
+/** Một đơn trong danh sách. ten: hiện tên người gửi (mục Đơn đã duyệt). Mã đơn không hiện trong app nhân viên, chỉ có ở email và trang quản trị. */
 function theDon(x, ten, nut) {
-  var ai = x.trangThai === 'Chờ duyệt' ? (x.choAi || []).length > 0 && [C('Người duyệt', 'Approver', '承認者'), x.choAi.join(C(' hoặc ', ' or ', '／'))] : x.nguoiDuyet && [x.trangThai === 'Từ chối' ? C('Người từ chối', 'Declined by', '却下者') : C('Người duyệt', 'Approved by', '承認者'), x.nguoiDuyet + (x.ngayDuyet ? ' · ' + gioNgay(x.ngayDuyet) : '')];
-  var d = function (n, v) { return v && h('div', { class: 'cd' }, h('span', { class: 'mo' }, n), h('span', {}, h('span', { class: 'chuTu' }, v))); };
+  var luc = x.ngayDuyet ? ' · ' + gioNgay(x.ngayDuyet) : '', cho = (x.choAi || []).join(C(' hoặc ', ' or ', '／'));
+  var ai = x.trangThai === 'Chờ duyệt' ? cho && C('Chờ ' + cho + ' duyệt', 'Waiting for ' + cho, cho + 'さんの承認待ち') : x.nguoiDuyet && (x.trangThai === 'Từ chối' ? C('Người từ chối: ', 'Declined by: ', '却下者：') : C('Người duyệt: ', 'Approved by: ', '承認者：')) + x.nguoiDuyet + luc;
   return h('article', { class: 'don ' + (mauTT(x.trangThai) || 'h') },
-    h('div', { class: 'hang giua' }, h('span', { class: 'nh ' + mau(x.nhom) }, x.loai), h('span', { class: 'nh ' + mauTT(x.trangThai) }, x.trangThai)),
-    ten && h('b', { class: 'ngD' }, x.hoTen), h('b', { class: ten ? 'ngD nho' : 'ngD' }, khoang(x)), h('div', { class: 'mo' }, T(x.gio) + ' · ' + tong(x)),
-    h('div', { class: 'ctD' }, d(C('Công việc', 'Work', '業務内容'), x.noiDung), d(C('Lý do', 'Reason', '理由'), x.lyDo), ai && d(ai[0], ai[1]), d(C('Ghi chú', 'Note', 'メモ'), x.ghiChu)),
-    h('div', { class: 'hang giua' }, h('span', { class: 'mo' }, x.ma), nut || ''));
+    h('div', { class: 'hang giua' }, h('b', { class: 'tenD' }, ten ? x.hoTen : x.loai), h('span', { class: 'nh ' + mauTT(x.trangThai) }, x.trangThai)),
+    dongNgay(x, ten && T(x.loai)), lyDoD(x), (ai || nut) && h('div', { class: 'hang giua aiD' }, h('span', { class: 'mo' }, ai || ''), nut || ''));
 }
 /** "2026-12-24 15:30:00" thành "24/12/2026 15:30". */
 function gioNgay(s) { var m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(s); return m ? vn(m[1]) + ' ' + m[2] : s; }
@@ -780,7 +794,7 @@ function moDon(nghi) {
   }
   loai.onchange = function () { if (nghi && chon().ma === 'SD' && sd.ke) { tu.value = sd.ke; den.value = ''; } if (nghi && chon().ma === 'SD' && !ly.value) ly.value = 'Special day'; else if (chon().ma !== 'SD' && ly.value === 'Special day') ly.value = ''; cap(); }; tu.onchange = den.onchange = cap; if (nghi) kieu.onchange = cap; cap();
   mo(nghi ? 'Đơn xin nghỉ phép' : 'Đăng ký làm việc tại nhà / công tác', 'Gửi đơn', [o(nghi ? 'Loại phép' : 'Hình thức', loai, 1), h('div', { class: 'o2 xep' }, o('Từ ngày', tu, 1), o('Đến ngày (trống = 1 ngày)', den)), phanGio, nghi ? '' : o('Nội dung công việc', nd, 1), o(nghi ? 'Lý do nghỉ' : 'Lý do WFH / công tác', ly, 1), tinh], function () {
-    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), noiDung: nd.value, lyDo: ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || C('Đã gửi đơn ' + r.maMoi + '. Bạn sẽ nhận email khi có kết quả.', 'Request ' + r.maMoi + ' sent. You will get an email once it is decided.', r.maMoi + ' を送信しました。結果はメールでお知らせします。'), !!r.canhBao); });
+    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), noiDung: nd.value, lyDo: ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || C('Đã gửi đơn. Bạn sẽ nhận email khi có kết quả.', 'Request sent. You will get an email once it is decided.', '申請を送信しました。結果はメールでお知らせします。'), !!r.canhBao); });
   });
 }
 ganHop(); TAB = TAB || 'nha'; token = nho(); if (window.DANG_CHUYEN) $('dangTai').hidden = false; else if (token && kho('admin') && !CO_TAB && LINK) { $('dangTai').hidden = true; sangQuanTri(); } else if (token) vao(); else veVao();
