@@ -150,6 +150,7 @@ var TU = {
   'Hồ sơ của bạn chưa có ngày nhận việc. Vui lòng báo bộ phận nhân sự.': 'Your profile has no start date. Please contact HR.',
   'Trên iPhone, vui lòng mở app từ icon ngoài màn hình chính rồi bật thông báo tại đây.': 'On iPhone, open the app from its Home Screen icon, then turn on notifications here.', 'Quản trị viên chưa bật thông báo cho app trong Google Sheet.': 'The administrator has not turned on notifications in the Google Sheet yet.',
   'Máy hoặc trình duyệt này không hỗ trợ thông báo. iPhone cần iOS 16.4 trở lên.': 'This device or browser does not support notifications. iPhone needs iOS 16.4 or later.',
+  'Văn phòng Hà Nội': 'Hanoi office', 'Văn phòng TP. Hồ Chí Minh': 'Ho Chi Minh City office', 'Khác': 'Other', 'Không có ai': 'No one',
   'Thông báo': 'Notifications', 'Bật': 'Turn on', 'Đang bật': 'On', 'Để sau': 'Later', 'Bật thông báo trên máy này': 'Turn on notifications on this device', 'Đã bật thông báo trên máy này.': 'Notifications are on for this device.',
   'Có đơn mới hoặc có kết quả thì điện thoại báo ngay. Icon hiện số đơn chờ bạn duyệt.': 'Your phone alerts you when there is a new request or a decision. The app icon shows how many requests are waiting for you.',
   'Thông báo đang bị chặn. Vui lòng mở Cài đặt của điện thoại, tìm FCVN Connect và cho phép thông báo.': 'Notifications are blocked. Open your phone settings, find FCVN Connect and allow notifications.', 'Máy này chưa bật được thông báo.': 'Notifications could not be turned on for this device.'
@@ -157,6 +158,7 @@ var TU = {
 var JA = {
   "Trên iPhone, vui lòng mở app từ icon ngoài màn hình chính rồi bật thông báo tại đây.": "iPhoneでは、ホーム画面のアイコンからアプリを開いて、ここで通知をオンにしてください。", "Quản trị viên chưa bật thông báo cho app trong Google Sheet.": "管理者がGoogleスプレッドシートで通知をまだ有効にしていません。",
   "Máy hoặc trình duyệt này không hỗ trợ thông báo. iPhone cần iOS 16.4 trở lên.": "この端末またはブラウザーは通知に対応していません。iPhoneはiOS 16.4以降が必要です。",
+  "Văn phòng Hà Nội": "ハノイオフィス", "Văn phòng TP. Hồ Chí Minh": "ホーチミンオフィス", "Khác": "その他", "Không có ai": "なし",
   "Thông báo": "通知", "Bật": "オンにする", "Đang bật": "オン", "Để sau": "あとで", "Bật thông báo trên máy này": "この端末で通知をオンにする", "Đã bật thông báo trên máy này.": "この端末の通知をオンにしました。",
   "Có đơn mới hoặc có kết quả thì điện thoại báo ngay. Icon hiện số đơn chờ bạn duyệt.": "新しい申請や結果をすぐに通知します。アイコンには承認待ちの件数が表示されます。",
   "Thông báo đang bị chặn. Vui lòng mở Cài đặt của điện thoại, tìm FCVN Connect và cho phép thông báo.": "通知がブロックされています。端末の設定で FCVN Connect の通知を許可してください。", "Máy này chưa bật được thông báo.": "この端末では通知をオンにできませんでした。",
@@ -499,6 +501,7 @@ function ra() { boBao(); xoaTam(); token = ''; laAdmin = false; kho('admin', '')
   .bieu { position:relative; display:inline-flex; } .bieu .soDo { position:absolute; top:-7px; left:17px; border:2px solid #fff; height:24px; min-width:24px; }
   .nhac { display:flex; width:100%; align-items:center; gap:12px; text-align:left; font:inherit; color:#b42318; background:#fef3f2; border:1px solid #fda29b; cursor:pointer; padding:14px 18px; } .nhac .mui { margin-left:auto; font-size:24px; line-height:1; }
   .haiMuc { padding:6px; } .haiMuc > div { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .haiMuc button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border:0; border-radius:12px; background:none; font:inherit; font-size:15px; font-weight:600; color:var(--mo); cursor:pointer; } .haiMuc button[aria-pressed=true] { background:var(--nhat); color:var(--x); }
+  .vp { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; padding:8px 12px; border-radius:10px; background:var(--nhat); color:var(--x); font-weight:700; font-size:14.5px; } .vp .mo { font-weight:400; } .soVP { white-space:nowrap; }
   .choD { border-left:5px solid #d92d20; }
   .don { border:1px solid var(--vien); border-left:5px solid #98a2b3; border-radius:12px; padding:13px 14px; margin-top:12px; } .don.d { border-left-color:var(--x); } .don.n { border-left-color:#f59e0b; } .don.t { border-left-color:#d92d20; } .don .nh { white-space:normal; }
   .ngD { display:block; font-size:16.5px; margin-top:9px; overflow-wrap:anywhere; } .ngD.nho { font-size:15px; font-weight:600; margin-top:2px; } .ctD { border-top:1px solid #e8ebee; margin:10px 0 8px; padding-top:6px; } .cd { display:grid; grid-template-columns:104px 1fr; gap:10px; padding:3px 0; font-size:14.5px; } .chuTu { white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -634,8 +637,15 @@ var TRANG = {
     ngay.forEach(function (n) {
       t.append(h('h3', { style: 'margin-top:12px' }, (n === D.homNay ? T('Hôm nay') + ' · ' : '') + ngayThu(n)));
       var ds = D.lich.filter(function (x) { return x.ngay === n; });
-      ds.forEach(function (x) { t.append(h('div', { class: 'dong' }, h('div', { class: 'tron ' + mau(x.nhom).replace('w', '') }, tat(x.hoTen)), h('div', { class: 'gi' }, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.team)), h('div', { class: 'phai' }, h('span', { class: 'nh ' + mau(x.nhom) }, x.nhom), h('div', { class: 'mo' }, x.gio)))); });
-      if (!ds.length) t.append(h('p', { class: 'mo' }, 'Không có ai nghỉ hay WFH.'));
+      // Chia theo văn phòng của phòng ban. Hôm nay luôn hiện đủ các văn phòng; xem hai tuần thì chỉ hiện văn phòng có người. Ai chưa có văn phòng nằm ở nhóm Khác.
+      var vps = D.dsVP || [], nhom = vps.map(function (v) { return [v, ds.filter(function (x) { return x.vp === v; })]; }).filter(function (g) { return g[1].length || !xemHaiTuan; });
+      var khac = ds.filter(function (x) { return vps.indexOf(x.vp) < 0; }); if (khac.length) nhom.push([vps.length ? 'Khác' : '', khac]);
+      nhom.forEach(function (g) {
+        if (g[0]) t.append(h('div', { class: 'vp' }, h('span', {}, g[0]), h('span', { class: g[1].length ? 'soVP' : 'mo' }, g[1].length ? C(g[1].length + ' người', g[1].length + (g[1].length === 1 ? ' person' : ' people'), g[1].length + '名') : 'Không có ai')));
+        var k = h('div'); t.append(k);
+        g[1].forEach(function (x) { k.append(h('div', { class: 'dong' }, h('div', { class: 'tron ' + mau(x.nhom).replace('w', '') }, tat(x.hoTen)), h('div', { class: 'gi' }, h('b', {}, x.hoTen), h('div', { class: 'mo' }, x.team)), h('div', { class: 'phai' }, h('span', { class: 'nh ' + mau(x.nhom) }, x.nhom), h('div', { class: 'mo' }, x.gio)))); });
+      });
+      if (!nhom.length) t.append(h('p', { class: 'mo' }, 'Không có ai nghỉ hay WFH.'));
     });
     if (!ngay.length) t.append(h('p', { class: 'mo' }, 'Chưa có lịch nào.'));
     o.append(t);
