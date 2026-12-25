@@ -148,11 +148,15 @@ var TU = {
   'Không tìm thấy đơn.': 'Request not found.', 'Đơn này không tự hủy được nữa. Vui lòng liên hệ bộ phận nhân sự.': 'You can no longer cancel this request yourself. Please contact HR.', 'Vui lòng ghi lý do từ chối.': 'Please enter a reason for declining.', 'Bạn không có quyền duyệt đơn này.': 'You do not have permission to approve this request.',
   'Đã lưu, nhưng email thông báo chưa gửi được. Vui lòng báo trực tiếp cho người liên quan.': 'Saved, but the notification email could not be sent. Please tell the people concerned directly.', 'Thực tập sinh không có Special day.': 'Interns do not have a Special day.', 'Bạn chưa đăng ký Special day. Vui lòng báo bộ phận nhân sự để ghi vào hồ sơ.': 'You have not registered a Special day. Please ask HR to add it to your profile.',
   'Hồ sơ của bạn chưa có ngày nhận việc. Vui lòng báo bộ phận nhân sự.': 'Your profile has no start date. Please contact HR.',
+  'Trên iPhone, vui lòng mở app từ icon ngoài màn hình chính rồi bật thông báo tại đây.': 'On iPhone, open the app from its Home Screen icon, then turn on notifications here.', 'Quản trị viên chưa bật thông báo cho app trong Google Sheet.': 'The administrator has not turned on notifications in the Google Sheet yet.',
+  'Máy hoặc trình duyệt này không hỗ trợ thông báo. iPhone cần iOS 16.4 trở lên.': 'This device or browser does not support notifications. iPhone needs iOS 16.4 or later.',
   'Thông báo': 'Notifications', 'Bật': 'Turn on', 'Đang bật': 'On', 'Để sau': 'Later', 'Bật thông báo trên máy này': 'Turn on notifications on this device', 'Đã bật thông báo trên máy này.': 'Notifications are on for this device.',
   'Có đơn mới hoặc có kết quả thì điện thoại báo ngay. Icon hiện số đơn chờ bạn duyệt.': 'Your phone alerts you when there is a new request or a decision. The app icon shows how many requests are waiting for you.',
   'Thông báo đang bị chặn. Vui lòng mở Cài đặt của điện thoại, tìm FCVN Connect và cho phép thông báo.': 'Notifications are blocked. Open your phone settings, find FCVN Connect and allow notifications.', 'Máy này chưa bật được thông báo.': 'Notifications could not be turned on for this device.'
 };
 var JA = {
+  "Trên iPhone, vui lòng mở app từ icon ngoài màn hình chính rồi bật thông báo tại đây.": "iPhoneでは、ホーム画面のアイコンからアプリを開いて、ここで通知をオンにしてください。", "Quản trị viên chưa bật thông báo cho app trong Google Sheet.": "管理者がGoogleスプレッドシートで通知をまだ有効にしていません。",
+  "Máy hoặc trình duyệt này không hỗ trợ thông báo. iPhone cần iOS 16.4 trở lên.": "この端末またはブラウザーは通知に対応していません。iPhoneはiOS 16.4以降が必要です。",
   "Thông báo": "通知", "Bật": "オンにする", "Đang bật": "オン", "Để sau": "あとで", "Bật thông báo trên máy này": "この端末で通知をオンにする", "Đã bật thông báo trên máy này.": "この端末の通知をオンにしました。",
   "Có đơn mới hoặc có kết quả thì điện thoại báo ngay. Icon hiện số đơn chờ bạn duyệt.": "新しい申請や結果をすぐに通知します。アイコンには承認待ちの件数が表示されます。",
   "Thông báo đang bị chặn. Vui lòng mở Cài đặt của điện thoại, tìm FCVN Connect và cho phép thông báo.": "通知がブロックされています。端末の設定で FCVN Connect の通知を許可してください。", "Máy này chưa bật được thông báo.": "この端末では通知をオンにできませんでした。",
@@ -556,6 +560,19 @@ function ve(d) {
 }
 // ----- Thông báo và số đỏ ở icon. Chỉ chạy ở trang đặt ngoài Google, khi máy hỗ trợ và chủ tài khoản đã bật trong Google Sheet. -----
 function coBao() { return !!(D && D.khoaBao && window.API_BAO && navigator.serviceWorker && window.PushManager && window.Notification && window.caches); }
+/** Vì sao máy này chưa bật được thông báo; trống là bật được. */
+function lyDoBao() {
+  var ip = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  if (ip && !navigator.standalone) return 'Trên iPhone, vui lòng mở app từ icon ngoài màn hình chính rồi bật thông báo tại đây.';
+  if (!navigator.serviceWorker || !window.PushManager || !window.Notification || !window.caches) return 'Máy hoặc trình duyệt này không hỗ trợ thông báo. iPhone cần iOS 16.4 trở lên.';
+  if (!D.khoaBao) return 'Quản trị viên chưa bật thông báo cho app trong Google Sheet.';
+  return Notification.permission === 'denied' ? 'Thông báo đang bị chặn. Vui lòng mở Cài đặt của điện thoại, tìm FCVN Connect và cho phép thông báo.' : '';
+}
+function dongBao() {
+  if (!window.API_BAO) return '';
+  var l = lyDoBao(); if (l) return h('span', { class: 'mo' }, l);
+  return Notification.permission === 'granted' && kho('bao') ? T('Đang bật') : h('button', { class: 'b p', onclick: batBaoMay }, 'Bật');
+}
 /** Số ở icon là số đơn chờ mình duyệt. Có dữ liệu mới từ máy chủ mới đổi số. */
 function soIcon() {
   if (!coBao()) return;
@@ -585,9 +602,13 @@ function batBaoMay() {
   });
 }
 function theBao() {
-  if (!coBao() || Notification.permission !== 'default' || kho('baoSau')) return '';
+  if (!window.API_BAO || kho('baoSau')) return '';
+  var l = lyDoBao(), sau = h('button', { class: 'b p', onclick: function () { kho('baoSau', '1'); ve(); } }, 'Để sau');
+  // Không có ích cho người dùng nếu máy không hỗ trợ hoặc quản trị viên chưa bật: chỉ ghi lý do ở mục Tôi
+  if (l) return l.indexOf('Trên iPhone') === 0 ? h('section', { class: 'the' }, h('h2', {}, 'Bật thông báo trên máy này'), h('p', { class: 'mo' }, l), h('div', { class: 'nut' }, sau)) : '';
+  if (Notification.permission !== 'default') return '';
   return h('section', { class: 'the' }, h('h2', {}, 'Bật thông báo trên máy này'), h('p', { class: 'mo' }, 'Có đơn mới hoặc có kết quả thì điện thoại báo ngay. Icon hiện số đơn chờ bạn duyệt.'),
-    h('div', { class: 'nut' }, h('button', { class: 'b', onclick: batBaoMay }, 'Bật'), h('button', { class: 'b p', onclick: function () { kho('baoSau', '1'); ve(); } }, 'Để sau')));
+    h('div', { class: 'nut' }, h('button', { class: 'b', onclick: batBaoMay }, 'Bật'), sau));
 }
 /** Mở lại app sau hơn 1 phút, hoặc bấm vào thông báo, thì lấy số mới. Đang nhập dở thì thôi. */
 var luc = 0;
@@ -655,7 +676,7 @@ var TRANG = {
     o.append(theHo('Công việc', [['Văn phòng', D.vanPhong], ['Phòng ban', D.tenPhong || D.team], ['Vị trí', D.chucDanh], ['Ngày vào', !D.chiQuanTri && D.ngayNhanViec && vn(D.ngayNhanViec)], ['Hết thử việc', tv && vn(D.hetThuViec)], ['Thâm niên', !D.chiQuanTri && D.ngayNhanViec && lamDuoc(D.ngayNhanViec, D.homNay)],
       ['Special day', s.ngay && C(s.ngay + ' hằng năm' + (s.tu ? ' (từ ' + s.tu + ')' : ''), s.ngay + ' every year' + (s.tu ? ' (since ' + s.tu + ')' : ''), '毎年' + ngayThang(s.ngay) + (s.tu ? '（' + s.tu + '年から）' : ''))], ['Ngày làm việc cuối', D.nghiViec && vn(D.nghiViec)], ['Email công ty', D.email]]));
     if (!D.chiQuanTri) o.append(theHo(C('Phép năm ' + p.nam, 'Annual leave ' + p.nam, '年次有給休暇 ' + p.nam + '年'), [['Được dùng phép từ', tv && dungPhepTu(D.hetThuViec)], [C('Phép năm ' + p.nam + (p.thamNien ? ' (có ' + p.thamNien + ' ngày thâm niên)' : ''), p.nam + ' entitlement' + (p.thamNien ? ' (incl. ' + p.thamNien + ' for seniority)' : ''), p.nam + '年の付与日数' + (p.thamNien ? '（勤続加算' + p.thamNien + '日を含む）' : '')), so(p.nay)], [C('Phép năm ' + (p.nam - 1) + ' chuyển sang (đến 31/12/' + p.nam + ')', 'Carried over from ' + (p.nam - 1) + ' (until 31/12/' + p.nam + ')', (p.nam - 1) + '年からの繰越（' + p.nam + '/12/31まで）'), p.truoc > 0 && so(p.truoc)], ['Đã nghỉ', so(p.daDung)], ['Chờ duyệt', so(p.cho)], ['Còn lại', h('b', {}, so(p.con))]]));
-    o.append(theHo('', [['Ngôn ngữ', oNN()], ['Thông báo', coBao() && (Notification.permission === 'granted' && kho('bao') ? 'Đang bật' : nut('Bật', batBaoMay))], ['Trang quản trị', D.quyen >= 1 && LINK && h('a', { class: 'b', href: LINK + '?trang=quantri' }, 'Mở')], ['Đổi mật khẩu', nut('Đổi', moDoiMK)], ['Cách thêm icon vào điện thoại', LINK && !/\/exec$/.test(LINK) && h('a', { class: 'b p', href: LINK.replace(/index\.html$/, '') + 'huong-dan.html' }, 'Xem')], ['Đăng xuất', nut('Đăng xuất', function () { bao(''); ra(); }, 'do')]], true));
+    o.append(theHo('', [['Ngôn ngữ', oNN()], ['Thông báo', dongBao()], ['Trang quản trị', D.quyen >= 1 && LINK && h('a', { class: 'b', href: LINK + '?trang=quantri' }, 'Mở')], ['Đổi mật khẩu', nut('Đổi', moDoiMK)], ['Cách thêm icon vào điện thoại', LINK && !/\/exec$/.test(LINK) && h('a', { class: 'b p', href: LINK.replace(/index\.html$/, '') + 'huong-dan.html' }, 'Xem')], ['Đăng xuất', nut('Đăng xuất', function () { bao(''); ra(); }, 'do')]], true));
   }
 };
 /** Thẻ gồm các dòng [tên, giá trị]; dòng không có dữ liệu thì bỏ qua. */
