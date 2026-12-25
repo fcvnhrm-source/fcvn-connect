@@ -136,7 +136,7 @@ var TU = {
   'Nghỉ phép, làm việc tại nhà, công tác': 'Leave, work from home, business trips', 'Đơn của tôi': 'My requests', 'Hủy đơn': 'Cancel request', 'Bấm lần nữa để hủy': 'Tap again to cancel', 'Bạn chưa có đơn nào.': 'You have no requests yet.', 'Ghi chú: ': 'Note: ', 'Lý do: ': 'Reason: ', 'Nội dung công việc: ': 'Work details: ',
   'Không có đơn nào chờ duyệt': 'No requests waiting for approval', 'Ghi chú (bắt buộc khi từ chối)': 'Note (required when declining)', 'Duyệt': 'Approve', 'Từ chối': 'Declined',
   'Nghỉ': 'Leave', 'Công tác': 'Business trip', 'Chờ duyệt': 'Pending', 'Đã duyệt': 'Approved', 'Đã từ chối': 'Declined', 'Đã hủy': 'Cancelled', 'Cả ngày': 'Full day', 'Buổi sáng': 'Morning', 'Buổi chiều': 'Afternoon', '2 tiếng': '2 hours', 'buổi sáng': 'morning', 'buổi chiều': 'afternoon',
-  'Nghỉ ốm': 'Sick leave', 'Chăm con ốm (dưới 7 tuổi)': 'Sick child care (under 7)', 'Tang bố/mẹ/vợ/chồng/con': 'Bereavement (close family)', 'Nghỉ hưởng BHXH': 'Paid by social insurance', 'Nghỉ theo chế độ nhà nước': 'Statutory leave', 'Loại khác': 'Other',
+  'Nghỉ ốm': 'Sick leave', 'Con dưới 7 tuổi ốm': 'Sick child (under 7)', 'Nghỉ tang': 'Bereavement', 'Chăm con ốm (hưởng BHXH)': 'Sick child care (social insurance)', 'Thai sản (hưởng BHXH)': 'Maternity leave (social insurance)', 'Tang bố/mẹ/vợ/chồng/con': 'Bereavement (close family)', 'Nghỉ hưởng BHXH': 'Paid by social insurance', 'Nghỉ theo chế độ nhà nước': 'Statutory leave', 'Loại khác': 'Other',
   'Phép năm': 'Annual leave', 'Nghỉ ốm (hưởng BHXH)': 'Sick leave (social insurance)', 'Kết hôn': 'Marriage leave', 'Con kết hôn': 'Child\'s marriage', 'Tang (bố/mẹ/vợ/chồng/con)': 'Bereavement (parent/spouse/child)', 'Nghỉ không lương': 'Unpaid leave', 'Thai sản': 'Maternity leave',
   'Special day (nghỉ hưởng nguyên lương)': 'Special day (fully paid)', 'Nghỉ chăm con dưới 7 tuổi ốm (hưởng BHXH)': 'Care for a sick child under 7 (social insurance)', 'Làm việc tại nhà (WFH)': 'Work from home (WFH)', 'Đi công tác': 'Business trip',
   'Nhân viên': 'Employee', 'Nhân sự': 'HR', 'Chủ tài khoản': 'Account owner',
@@ -251,7 +251,10 @@ var JA = {
   "Kết hôn": "結婚休暇",
   "Con kết hôn": "子の結婚休暇",
   "Nghỉ ốm": "病気休暇",
-  "Chăm con ốm (dưới 7 tuổi)": "子の看護休暇（7歳未満）",
+  "Con dưới 7 tuổi ốm": "子の看護休暇",
+  "Nghỉ tang": "忌引休暇",
+  "Chăm con ốm (hưởng BHXH)": "子の看護休暇（社会保険）",
+  "Thai sản (hưởng BHXH)": "産前産後休暇（社会保険）",
   "Tang bố/mẹ/vợ/chồng/con": "忌引休暇（近親者）",
   "Nghỉ hưởng BHXH": "社会保険による休暇",
   "Nghỉ theo chế độ nhà nước": "法定の休暇",
@@ -769,8 +772,11 @@ function thePhep() {
 }
 function moDoiMK() { mo('Đổi mật khẩu', 'Lưu', [mkO('mCu', 'Mật khẩu hiện tại'), mkO('mMoi', 'Mật khẩu mới (từ 8 ký tự, có chữ và số)', true)], function () { goi('doiMatKhau', [token, $('mCu').value, $('mMoi').value], function (t) { token = t; nho(t); dong(); bao('Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.'); }); }); }
 
-/** Tên ngắn để mỗi loại nằm gọn một dòng trên điện thoại. Email và trang quản trị vẫn dùng tên đầy đủ. */
-var TEN_GON = { 'Nghỉ ốm (hưởng BHXH)': 'Nghỉ ốm', 'Nghỉ chăm con dưới 7 tuổi ốm (hưởng BHXH)': 'Chăm con ốm (dưới 7 tuổi)', 'Special day (nghỉ hưởng nguyên lương)': 'Special day', 'Tang (bố/mẹ/vợ/chồng/con)': 'Tang bố/mẹ/vợ/chồng/con' };
+/** Tên hiện trong đơn. Email và trang quản trị dùng tên đầy đủ trong sheet LoaiDon. */
+var TEN_GON = { 'Nghỉ chăm con dưới 7 tuổi ốm (hưởng BHXH)': 'Chăm con ốm (hưởng BHXH)', 'Thai sản': 'Thai sản (hưởng BHXH)', 'Special day (nghỉ hưởng nguyên lương)': 'Special day', 'Tang (bố/mẹ/vợ/chồng/con)': 'Tang bố/mẹ/vợ/chồng/con' };
+/** Tên trong danh sách chọn: menu của iPhone chỉ rộng khoảng 23 chữ, dài hơn là xuống dòng. Tên đầy đủ hiện ngay dưới ô chọn. */
+var TEN_CHON = { OM: 'Nghỉ ốm', CO: 'Con dưới 7 tuổi ốm', TS: 'Thai sản', TANG: 'Nghỉ tang', SD: 'Special day' };
+function tenChon(l) { return T(TEN_CHON[l.ma] || l.ten); }
 function tenGon(t) { return TEN_GON[t] || t; }
 /** Thứ tự và nhóm loại nghỉ chị chốt ngày 25/12/2026. Loại mới thêm trong sheet LoaiDon tự vào nhóm cuối. */
 var NHOM_NGHI = [['', ['PN', 'KL', 'SD']], ['Nghỉ hưởng BHXH', ['OM', 'CO', 'TS']], ['Nghỉ theo chế độ nhà nước', ['KH', 'CKH', 'TANG']], ['Loại khác', []]];
@@ -779,7 +785,7 @@ function nhomNghi(ma) { for (var i = 0; i < 3; i++) if (NHOM_NGHI[i][1].indexOf(
 function moDon(nghi) {
   var ds = D.loai.filter(function (l) { return (l.nhom === 'Nghỉ') === nghi; }), s = D.gioSang, c = D.gioChieu, sd = D.specialDay || {}, kieu, k2, gb = [], phanGio, bat = [], g = [];
   if (nghi) ds.sort(function (a, b) { var x = nhomNghi(a.ma), y = nhomNghi(b.ma); return x - y || NHOM_NGHI[x][1].indexOf(a.ma) - NHOM_NGHI[y][1].indexOf(b.ma); });
-  var loai = chonDs('dLoai', [['', '— Chọn —']].concat(ds.map(function (l) { return [l.ma, T(tenGon(l.ten)) + (l.toiDa ? C(' (tối đa ' + soNgay(l.toiDa) + ')', ' (max ' + soNgay(l.toiDa) + ')', '（1回' + soNgay(l.toiDa) + 'まで）') : '')]; })));
+  var loai = chonDs('dLoai', [['', '— Chọn —']].concat(ds.map(function (l) { return [l.ma, tenChon(l) + (l.toiDa ? C(' (', ' (', '（') + soNgay(l.toiDa) + C(')', ')', '）') : '')]; }))), goiY = h('p', { class: 'mo', style: 'margin:-6px 0 12px', hidden: true });
   if (nghi) [].slice.call(loai.options, 1).forEach(function (op, i) { // xếp vào nhóm; loai.options vẫn đúng thứ tự của ds
     var n = nhomNghi(ds[i].ma), ten = NHOM_NGHI[n][0], cuoi = loai.lastElementChild;
     if (!ten) return;
@@ -806,8 +812,10 @@ function moDon(nghi) {
     var noi = function (t, loi) { tinh.textContent = T(t); tinh.style.background = loi ? '#fef3f2' : ''; tinh.style.color = loi ? 'var(--do)' : ''; };
     if (nghi) {
       var p = phepNam(), tv = !!D.hetThuViec && (a || D.homNay) <= D.hetThuViec, het = tv ? false : a ? p && p.con < 0.25 : D.phep.every(function (x) { return x.con < 0.25; });
-      ds.forEach(function (l, i) { if (l.truPhep) { var op = loai.options[i + 1]; op.disabled = !!het; op.textContent = T(l.ten) + (tv ? C(' (thử việc: không lương)', ' (probation: unpaid)', '（試用期間中：無給）') : het ? C(' (đã hết, chọn Nghỉ không lương)', ' (none left, choose Unpaid leave)', '（残日数なし。無給休暇を選択）') : p ? C(' (còn ' + so(p.con) + ' ngày)', ' (' + soNgay(p.con) + ' left)', '（残り' + soNgay(p.con) + '）') : ''); if (het && loai.value === l.ma) loai.value = ''; } });
-      ds.forEach(function (l, i) { if (l.ma === 'SD') { var op = loai.options[i + 1]; op.disabled = !sd.ke; op.textContent = T(tenGon(l.ten)) + (sd.ke ? ' – ' + vn(sd.ke) : sd.ngay ? C(' (chưa đủ điều kiện)', ' (not eligible yet)', '（まだ対象外）') : C(' (chưa đăng ký ngày)', ' (no date registered)', '（日付未登録）')); } });
+      ds.forEach(function (l, i) { if (l.truPhep) { var op = loai.options[i + 1]; op.disabled = !!het; op.textContent = tenChon(l) + (tv ? C(' (thử việc)', ' (probation)', '（試用期間中）') : het ? C(' (đã hết)', ' (none left)', '（残りなし）') : p ? C(' (còn ' + so(p.con) + ')', ' (' + so(p.con) + ' left)', '（残り' + soNgay(p.con) + '）') : ''); if (het && loai.value === l.ma) loai.value = ''; } });
+      ds.forEach(function (l, i) { if (l.ma === 'SD') { var op = loai.options[i + 1]; op.disabled = !sd.ke; op.textContent = tenChon(l) + (sd.ke ? ' (' + vn(sd.ke).slice(0, 5) + ')' : sd.ngay ? C(' (chưa đủ)', ' (not yet)', '（対象外）') : C(' (chưa có)', ' (no date)', '（未登録）')); } });
+      var l0 = chon(), day = !l0.ma ? (het ? C('Đã hết phép năm, vui lòng chọn Nghỉ không lương.', 'No annual leave left, please choose Unpaid leave.', '有給休暇の残りがありません。無給休暇を選択してください。') : '') : l0.truPhep && tv ? C('Đang thử việc nên tính là nghỉ không lương.', 'On probation, so this counts as unpaid leave.', '試用期間中のため、無給休暇として扱われます。') : TEN_CHON[l0.ma] || l0.toiDa ? T(l0.ten) + (l0.toiDa ? C(', tối đa ' + soNgay(l0.toiDa) + ' mỗi đơn', ', max ' + soNgay(l0.toiDa) + ' per request', '、1回' + soNgay(l0.toiDa) + 'まで') : '') : '';
+      goiY.textContent = day; goiY.hidden = !day;
       var cu = kieu.value || 'CA_NGAY', lc = [['CA_NGAY', 'Cả ngày'], ['SANG', 'Buổi sáng (' + gt(s[0]) + '–' + gt(s[1]) + ')'], ['CHIEU', 'Buổi chiều (' + gt(c[0]) + '–' + gt(c[1]) + ')']]; if (chon().haiTieng) lc.push(['HAI_TIENG', '2 tiếng, tự chọn giờ (0,25 ngày)']);
       kieu.textContent = ''; lc.forEach(function (x) { kieu.append(h('option', { value: x[0] }, x[1])); }); kieu.value = cu; if (!kieu.value || !mot || chon().ma === 'SD') kieu.value = 'CA_NGAY'; kieu.disabled = !mot || chon().ma === 'SD';
       k2.hidden = kieu.value !== 'HAI_TIENG'; gb.forEach(function (e) { e.required = !k2.hidden; });
@@ -827,8 +835,8 @@ function moDon(nghi) {
     noi(ky + soNgay(n) + ', ' + soTieng(q / 60) + C(' mỗi ngày', ' a day', '／日') + (n > 1 ? C(', tổng ', ', total ', '、合計') + soTieng(n * q / 60) : '') + C('.', '.', '。'));
   }
   loai.onchange = function () { if (nghi && chon().ma === 'SD' && sd.ke) { tu.value = sd.ke; den.value = ''; } if (nghi && chon().ma === 'SD' && !ly.value) ly.value = 'Special day'; else if (chon().ma !== 'SD' && ly.value === 'Special day') ly.value = ''; cap(); }; tu.onchange = den.onchange = cap; if (nghi) kieu.onchange = cap; cap();
-  mo(nghi ? 'Đơn xin nghỉ phép' : 'Đăng ký làm việc tại nhà / công tác', 'Gửi đơn', [o(nghi ? 'Loại phép' : 'Hình thức', loai, 1), h('div', { class: 'o2 xep' }, o('Từ ngày', tu, 1), o('Đến ngày (trống = 1 ngày)', den)), phanGio, nghi ? '' : o('Nội dung công việc', nd, 1), o(nghi ? 'Lý do nghỉ' : 'Lý do WFH / công tác', ly, 1), tinh], function () {
-    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), noiDung: nd.value, lyDo: ly.disabled ? '' : ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || C('Đã gửi đơn. Bạn sẽ nhận email khi có kết quả.', 'Request sent. You will get an email once it is decided.', '申請を送信しました。結果はメールでお知らせします。'), !!r.canhBao); });
+  mo(nghi ? 'Đơn xin nghỉ phép' : 'Đăng ký làm việc tại nhà / công tác', 'Gửi đơn', [o(nghi ? 'Loại phép' : 'Hình thức', loai, 1), goiY, h('div', { class: 'o2 xep' }, o('Từ ngày', tu, 1), o('Đến ngày (trống = 1 ngày)', den)), phanGio, nghi ? '' : o('Nội dung công việc', nd, 1), o(nghi ? 'Lý do nghỉ' : 'Lý do WFH / công tác', ly, 1), tinh], function () {
+    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), noiDung: nd.value, lyDo: ly.disabled ? '' : ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || C('Đã gửi đơn đến người duyệt. Kết quả sẽ hiện ở mục Đơn từ.', 'Request sent to your approver. The result will appear under Requests.', '承認者に申請を送信しました。結果は「申請」に表示されます。'), !!r.canhBao); });
   });
 }
 ganHop(); TAB = TAB || 'nha'; token = nho(); if (window.DANG_CHUYEN) $('dangTai').hidden = false; else if (token && kho('admin') && !CO_TAB && LINK) { $('dangTai').hidden = true; sangQuanTri(); } else if (token) vao(); else veVao();
