@@ -136,6 +136,7 @@ var TU = {
   'Nghỉ phép, làm việc tại nhà, công tác': 'Leave, work from home, business trips', 'Đơn của tôi': 'My requests', 'Hủy đơn': 'Cancel request', 'Bấm lần nữa để hủy': 'Tap again to cancel', 'Bạn chưa có đơn nào.': 'You have no requests yet.', 'Ghi chú: ': 'Note: ', 'Lý do: ': 'Reason: ', 'Nội dung công việc: ': 'Work details: ',
   'Không có đơn nào chờ duyệt': 'No requests waiting for approval', 'Ghi chú (bắt buộc khi từ chối)': 'Note (required when declining)', 'Duyệt': 'Approve', 'Từ chối': 'Declined',
   'Nghỉ': 'Leave', 'Công tác': 'Business trip', 'Chờ duyệt': 'Pending', 'Đã duyệt': 'Approved', 'Đã từ chối': 'Declined', 'Đã hủy': 'Cancelled', 'Cả ngày': 'Full day', 'Buổi sáng': 'Morning', 'Buổi chiều': 'Afternoon', '2 tiếng': '2 hours', 'buổi sáng': 'morning', 'buổi chiều': 'afternoon',
+  'Nghỉ ốm': 'Sick leave', 'Chăm con ốm (dưới 7 tuổi)': 'Sick child care (under 7)', 'Tang bố/mẹ/vợ/chồng/con': 'Bereavement (close family)', 'Nghỉ hưởng BHXH': 'Paid by social insurance', 'Nghỉ theo chế độ nhà nước': 'Statutory leave', 'Loại khác': 'Other',
   'Phép năm': 'Annual leave', 'Nghỉ ốm (hưởng BHXH)': 'Sick leave (social insurance)', 'Kết hôn': 'Marriage leave', 'Con kết hôn': 'Child\'s marriage', 'Tang (bố/mẹ/vợ/chồng/con)': 'Bereavement (parent/spouse/child)', 'Nghỉ không lương': 'Unpaid leave', 'Thai sản': 'Maternity leave',
   'Special day (nghỉ hưởng nguyên lương)': 'Special day (fully paid)', 'Nghỉ chăm con dưới 7 tuổi ốm (hưởng BHXH)': 'Care for a sick child under 7 (social insurance)', 'Làm việc tại nhà (WFH)': 'Work from home (WFH)', 'Đi công tác': 'Business trip',
   'Nhân viên': 'Employee', 'Nhân sự': 'HR', 'Chủ tài khoản': 'Account owner',
@@ -249,6 +250,12 @@ var JA = {
   "Nghỉ ốm (hưởng BHXH)": "病気休暇（社会保険）",
   "Kết hôn": "結婚休暇",
   "Con kết hôn": "子の結婚休暇",
+  "Nghỉ ốm": "病気休暇",
+  "Chăm con ốm (dưới 7 tuổi)": "子の看護休暇（7歳未満）",
+  "Tang bố/mẹ/vợ/chồng/con": "忌引休暇（近親者）",
+  "Nghỉ hưởng BHXH": "社会保険による休暇",
+  "Nghỉ theo chế độ nhà nước": "法定の休暇",
+  "Loại khác": "その他",
   "Tang (bố/mẹ/vợ/chồng/con)": "忌引休暇（父母・配偶者・子）",
   "Nghỉ không lương": "無給休暇",
   "Thai sản": "産前産後休暇",
@@ -516,7 +523,7 @@ function ra() { boBao(); xoaTam(); token = ''; laAdmin = false; kho('admin', '')
   .vp { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; padding:8px 12px; border-radius:10px; background:var(--nhat); color:var(--x); font-weight:700; font-size:14.5px; } .vp .mo { font-weight:400; } .soVP { white-space:nowrap; }
   .choD { border-left:5px solid #d92d20; }
   .choD { padding:14px 16px; } .choD .nh, .don .nh { white-space:normal; text-align:right; max-width:60%; }
-  .don { border-left:4px solid #98a2b3; padding:1px 0 1px 12px; margin-top:18px; } .don:first-child { margin-top:0; } .don.d { border-left-color:var(--x); } .don.n { border-left-color:#f59e0b; } .don.t { border-left-color:#d92d20; }
+  .don { border-left:4px solid #98a2b3; padding:0 0 0 12px; margin-top:15px; } .don:first-child { margin-top:0; } .don.d { border-left-color:var(--x); } .don.n { border-left-color:#f59e0b; } .don.t { border-left-color:#d92d20; }
   .tenD { font-size:16.5px; overflow-wrap:anywhere; min-width:0; } .ngD { display:flex; flex-wrap:wrap; column-gap:5px; margin-top:4px; font-size:15px; } .ngD > * { white-space:nowrap; }
   .lyD { margin-top:4px; font-size:14.5px; } .chuTu { white-space:pre-wrap; overflow-wrap:anywhere; } .aiD { margin-top:4px; font-size:13.5px; align-items:baseline; } .aiD .lien { flex:none; } .ghiO { margin-top:10px; } .choD .nut { align-items:center; } .choD .nut .lien { margin-left:auto; }
   /* Điện thoại: nền phía trên xanh liền với thanh giờ, pin của iPhone; phần dưới đầu trang nền xám. */
@@ -692,7 +699,7 @@ var TRANG = {
       var gui = function (ok) { goi('quyetDinh', [token, x.ma, ok, g.value], function (r) { ve(r.tai); bao(r.canhBao || (ok ? C('Đã duyệt đơn của ' + x.hoTen + '.', x.hoTen + ': request approved.', x.hoTen + 'さんの申請を承認しました。') : C('Đã từ chối đơn của ' + x.hoTen + '.', x.hoTen + ': request declined.', x.hoTen + 'さんの申請を却下しました。')), !!r.canhBao); }); };
       var gc = h('button', { type: 'button', class: 'lien', onclick: moGhi }, C('+ Ghi chú', '+ Note', '+ メモ'));
       // Từ chối phải có lý do: bấm lần đầu thì mở ô ghi chú, có chữ rồi mới gửi
-      o.append(h('article', { class: 'the choD' }, h('div', { class: 'hang giua' }, h('b', { class: 'tenD' }, x.hoTen), h('span', { class: 'nh ' + mau(x.nhom) }, x.loai)), dongNgay(x), lyDoD(x), og,
+      o.append(h('article', { class: 'the choD' }, h('div', { class: 'hang giua' }, h('b', { class: 'tenD' }, x.hoTen), h('span', { class: 'nh ' + mau(x.nhom) }, tenGon(x.loai))), dongNgay(x), lyDoD(x), og,
         h('div', { class: 'nut' }, h('button', { class: 'b', onclick: function () { gui(true); } }, 'Duyệt'), h('button', { class: 'b do', onclick: function () { if (g.value.trim()) gui(false); else moGhi(); } }, C('Từ chối', 'Decline', '却下する')), gc)));
     });
   },
@@ -729,8 +736,8 @@ function theDon(x, ten, nut) {
   var luc = x.ngayDuyet ? ' · ' + gioNgay(x.ngayDuyet) : '', cho = (x.choAi || []).join(C(' hoặc ', ' or ', '／'));
   var ai = x.trangThai === 'Chờ duyệt' ? cho && C('Chờ ' + cho + ' duyệt', 'Waiting for ' + cho, cho + 'さんの承認待ち') : x.nguoiDuyet && (x.trangThai === 'Từ chối' ? C('Người từ chối: ', 'Declined by: ', '却下者：') : C('Người duyệt: ', 'Approved by: ', '承認者：')) + x.nguoiDuyet + luc;
   return h('article', { class: 'don ' + (mauTT(x.trangThai) || 'h') },
-    h('div', { class: 'hang giua' }, h('b', { class: 'tenD' }, ten ? x.hoTen : x.loai), h('span', { class: 'nh ' + mauTT(x.trangThai) }, x.trangThai)),
-    dongNgay(x, ten && T(x.loai)), lyDoD(x), (ai || nut) && h('div', { class: 'hang giua aiD' }, h('span', { class: 'mo' }, ai || ''), nut || ''));
+    h('div', { class: 'hang giua' }, h('b', { class: 'tenD' }, ten ? x.hoTen : tenGon(x.loai)), h('span', { class: 'nh ' + mauTT(x.trangThai) }, x.trangThai)),
+    dongNgay(x, ten && T(tenGon(x.loai))), lyDoD(x), (ai || nut) && h('div', { class: 'hang giua aiD' }, h('span', { class: 'mo' }, ai || ''), nut || ''));
 }
 /** "2026-12-24 15:30:00" thành "24/12/2026 15:30". */
 function gioNgay(s) { var m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(s); return m ? vn(m[1]) + ' ' + m[2] : s; }
@@ -762,9 +769,23 @@ function thePhep() {
 }
 function moDoiMK() { mo('Đổi mật khẩu', 'Lưu', [mkO('mCu', 'Mật khẩu hiện tại'), mkO('mMoi', 'Mật khẩu mới (từ 8 ký tự, có chữ và số)', true)], function () { goi('doiMatKhau', [token, $('mCu').value, $('mMoi').value], function (t) { token = t; nho(t); dong(); bao('Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.'); }); }); }
 
+/** Tên ngắn để mỗi loại nằm gọn một dòng trên điện thoại. Email và trang quản trị vẫn dùng tên đầy đủ. */
+var TEN_GON = { 'Nghỉ ốm (hưởng BHXH)': 'Nghỉ ốm', 'Nghỉ chăm con dưới 7 tuổi ốm (hưởng BHXH)': 'Chăm con ốm (dưới 7 tuổi)', 'Special day (nghỉ hưởng nguyên lương)': 'Special day', 'Tang (bố/mẹ/vợ/chồng/con)': 'Tang bố/mẹ/vợ/chồng/con' };
+function tenGon(t) { return TEN_GON[t] || t; }
+/** Thứ tự và nhóm loại nghỉ chị chốt ngày 25/12/2026. Loại mới thêm trong sheet LoaiDon tự vào nhóm cuối. */
+var NHOM_NGHI = [['', ['PN', 'KL', 'SD']], ['Nghỉ hưởng BHXH', ['OM', 'CO', 'TS']], ['Nghỉ theo chế độ nhà nước', ['KH', 'CKH', 'TANG']], ['Loại khác', []]];
+function nhomNghi(ma) { for (var i = 0; i < 3; i++) if (NHOM_NGHI[i][1].indexOf(ma) >= 0) return i; return 3; }
+
 function moDon(nghi) {
   var ds = D.loai.filter(function (l) { return (l.nhom === 'Nghỉ') === nghi; }), s = D.gioSang, c = D.gioChieu, sd = D.specialDay || {}, kieu, k2, gb = [], phanGio, bat = [], g = [];
-  var loai = chonDs('dLoai', [['', '— Chọn —']].concat(ds.map(function (l) { return [l.ma, T(l.ten) + (l.toiDa ? C(' (tối đa ' + soNgay(l.toiDa) + ')', ' (max ' + soNgay(l.toiDa) + ')', '（1回' + soNgay(l.toiDa) + 'まで）') : '')]; })));
+  if (nghi) ds.sort(function (a, b) { var x = nhomNghi(a.ma), y = nhomNghi(b.ma); return x - y || NHOM_NGHI[x][1].indexOf(a.ma) - NHOM_NGHI[y][1].indexOf(b.ma); });
+  var loai = chonDs('dLoai', [['', '— Chọn —']].concat(ds.map(function (l) { return [l.ma, T(tenGon(l.ten)) + (l.toiDa ? C(' (tối đa ' + soNgay(l.toiDa) + ')', ' (max ' + soNgay(l.toiDa) + ')', '（1回' + soNgay(l.toiDa) + 'まで）') : '')]; })));
+  if (nghi) [].slice.call(loai.options, 1).forEach(function (op, i) { // xếp vào nhóm; loai.options vẫn đúng thứ tự của ds
+    var n = nhomNghi(ds[i].ma), ten = NHOM_NGHI[n][0], cuoi = loai.lastElementChild;
+    if (!ten) return;
+    if (!i || nhomNghi(ds[i - 1].ma) !== n) { cuoi = document.createElement('optgroup'); cuoi.label = T(ten); loai.append(cuoi); } else cuoi = loai.querySelector('optgroup:last-of-type');
+    cuoi.append(op);
+  });
   var tu = h('input', { id: 'dTu', type: 'date' }), den = h('input', { id: 'dDen', type: 'date' }), ly = h('textarea', { id: 'dLy', maxLength: 500 }), nd = h('textarea', { id: 'dNd', maxLength: 500 }), tinh = h('div', { class: 'tinh', 'aria-live': 'polite' });
   var chon = function () { return ds.filter(function (x) { return x.ma === loai.value; })[0] || {}; };
   var phepNam = function () { var y = tu.value ? namPhep(tu.value) : Math.max(namPhep(D.homNay), D.namBatDau || 0); return D.phep.filter(function (p) { return p.nam === y; })[0]; };
@@ -780,12 +801,13 @@ function moDon(nghi) {
     phanGio = h('div', {}, h('div', { class: 'nhan sao' }, 'Giờ làm việc mỗi ngày'), luoi, h('p', { class: 'mo', style: 'margin-top:6px' }, 'Chỉ làm nửa ngày thì bỏ chọn buổi còn lại.'));
   }
   function cap() {
+    var kLy = nghi && ['OM', 'TS', 'CO'].indexOf(chon().ma) >= 0; if (ly.parentNode) ly.parentNode.hidden = kLy; ly.disabled = kLy; // thông tin sức khỏe: không hỏi lý do
     var a = tu.value, b = den.value || a, mot = a === b, ky = a ? ngayThu(a, ' ') + (mot ? '' : C(' đến ', ' to ', '～') + ngayThu(b, ' ')) + C(': ', ': ', '：') : '';
     var noi = function (t, loi) { tinh.textContent = T(t); tinh.style.background = loi ? '#fef3f2' : ''; tinh.style.color = loi ? 'var(--do)' : ''; };
     if (nghi) {
       var p = phepNam(), tv = !!D.hetThuViec && (a || D.homNay) <= D.hetThuViec, het = tv ? false : a ? p && p.con < 0.25 : D.phep.every(function (x) { return x.con < 0.25; });
-      ds.forEach(function (l, i) { if (l.truPhep) { var op = loai.options[i + 1]; op.disabled = !!het; op.textContent = T(l.ten) + (tv ? C(' (thử việc: tính là nghỉ không lương)', ' (probation: counted as unpaid)', '（試用期間中：無給扱い）') : het ? C(' (đã hết, chọn Nghỉ không lương)', ' (none left, choose Unpaid leave)', '（残日数なし。無給休暇を選択）') : p ? C(' (còn ' + so(p.con) + ' ngày)', ' (' + soNgay(p.con) + ' left)', '（残り' + soNgay(p.con) + '）') : ''); if (het && loai.value === l.ma) loai.value = ''; } });
-      ds.forEach(function (l, i) { if (l.ma === 'SD') { var op = loai.options[i + 1]; op.disabled = !sd.ke; op.textContent = T(l.ten) + (sd.ke ? ' – ' + vn(sd.ke) : sd.ngay ? C(' (chưa đủ điều kiện)', ' (not eligible yet)', '（まだ対象外）') : C(' (chưa đăng ký ngày)', ' (no date registered)', '（日付未登録）')); } });
+      ds.forEach(function (l, i) { if (l.truPhep) { var op = loai.options[i + 1]; op.disabled = !!het; op.textContent = T(l.ten) + (tv ? C(' (thử việc: không lương)', ' (probation: unpaid)', '（試用期間中：無給）') : het ? C(' (đã hết, chọn Nghỉ không lương)', ' (none left, choose Unpaid leave)', '（残日数なし。無給休暇を選択）') : p ? C(' (còn ' + so(p.con) + ' ngày)', ' (' + soNgay(p.con) + ' left)', '（残り' + soNgay(p.con) + '）') : ''); if (het && loai.value === l.ma) loai.value = ''; } });
+      ds.forEach(function (l, i) { if (l.ma === 'SD') { var op = loai.options[i + 1]; op.disabled = !sd.ke; op.textContent = T(tenGon(l.ten)) + (sd.ke ? ' – ' + vn(sd.ke) : sd.ngay ? C(' (chưa đủ điều kiện)', ' (not eligible yet)', '（まだ対象外）') : C(' (chưa đăng ký ngày)', ' (no date registered)', '（日付未登録）')); } });
       var cu = kieu.value || 'CA_NGAY', lc = [['CA_NGAY', 'Cả ngày'], ['SANG', 'Buổi sáng (' + gt(s[0]) + '–' + gt(s[1]) + ')'], ['CHIEU', 'Buổi chiều (' + gt(c[0]) + '–' + gt(c[1]) + ')']]; if (chon().haiTieng) lc.push(['HAI_TIENG', '2 tiếng, tự chọn giờ (0,25 ngày)']);
       kieu.textContent = ''; lc.forEach(function (x) { kieu.append(h('option', { value: x[0] }, x[1])); }); kieu.value = cu; if (!kieu.value || !mot || chon().ma === 'SD') kieu.value = 'CA_NGAY'; kieu.disabled = !mot || chon().ma === 'SD';
       k2.hidden = kieu.value !== 'HAI_TIENG'; gb.forEach(function (e) { e.required = !k2.hidden; });
@@ -806,7 +828,7 @@ function moDon(nghi) {
   }
   loai.onchange = function () { if (nghi && chon().ma === 'SD' && sd.ke) { tu.value = sd.ke; den.value = ''; } if (nghi && chon().ma === 'SD' && !ly.value) ly.value = 'Special day'; else if (chon().ma !== 'SD' && ly.value === 'Special day') ly.value = ''; cap(); }; tu.onchange = den.onchange = cap; if (nghi) kieu.onchange = cap; cap();
   mo(nghi ? 'Đơn xin nghỉ phép' : 'Đăng ký làm việc tại nhà / công tác', 'Gửi đơn', [o(nghi ? 'Loại phép' : 'Hình thức', loai, 1), h('div', { class: 'o2 xep' }, o('Từ ngày', tu, 1), o('Đến ngày (trống = 1 ngày)', den)), phanGio, nghi ? '' : o('Nội dung công việc', nd, 1), o(nghi ? 'Lý do nghỉ' : 'Lý do WFH / công tác', ly, 1), tinh], function () {
-    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), noiDung: nd.value, lyDo: ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || C('Đã gửi đơn. Bạn sẽ nhận email khi có kết quả.', 'Request sent. You will get an email once it is decided.', '申請を送信しました。結果はメールでお知らせします。'), !!r.canhBao); });
+    goi('guiDon', [token, { loai: loai.value, tu: tu.value, den: den.value, kieu: nghi ? kieu.value : '', gio2: gb.map(function (e) { return e.value; }), gio: g.map(function (e, i) { return bat[i >> 1].checked ? e.value : ''; }), noiDung: nd.value, lyDo: ly.disabled ? '' : ly.value }], function (r) { dong(); TAB = 'don'; ve(r.tai); bao(r.canhBao || C('Đã gửi đơn. Bạn sẽ nhận email khi có kết quả.', 'Request sent. You will get an email once it is decided.', '申請を送信しました。結果はメールでお知らせします。'), !!r.canhBao); });
   });
 }
 ganHop(); TAB = TAB || 'nha'; token = nho(); if (window.DANG_CHUYEN) $('dangTai').hidden = false; else if (token && kho('admin') && !CO_TAB && LINK) { $('dangTai').hidden = true; sangQuanTri(); } else if (token) vao(); else veVao();
